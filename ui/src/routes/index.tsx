@@ -91,6 +91,7 @@ function App() {
 		setNotificationShowActions,
 		setNotificationShowImages,
 		setNotificationSound,
+		setMessageLayout,
 		setCompactView,
 		setExpandNewMessages,
 		setDeleteLocalOnly,
@@ -204,6 +205,9 @@ function App() {
 				) : (
 					<ShowImagesProvider value={settings.notificationShowImages ?? true}>
 						<NotificationList
+							// Row heights differ per layout, so start with a fresh virtualizer
+							key={settings.messageLayout}
+							layout={settings.messageLayout}
 							subscription={
 								currentView === "favorites"
 									? null
@@ -262,6 +266,8 @@ function App() {
 						onNotificationShowImagesChange={setNotificationShowImages}
 						notificationSound={settings.notificationSound ?? true}
 						onNotificationSoundChange={setNotificationSound}
+						messageLayout={settings.messageLayout}
+						onMessageLayoutChange={setMessageLayout}
 						compactView={settings.compactView ?? false}
 						onCompactViewChange={setCompactView}
 						expandNewMessages={settings.expandNewMessages ?? true}

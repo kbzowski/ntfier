@@ -22,6 +22,7 @@ import { events } from "@/types/bindings";
 import type {
 	AppSettings,
 	IgnoreRule,
+	MessageLayout,
 	NotificationDisplayMethod,
 	ServerConfig,
 	ServerStatusEntry,
@@ -73,6 +74,7 @@ export interface SettingsState {
 	setNotificationSound: (enabled: boolean) => Promise<void>;
 
 	// Message display settings
+	setMessageLayout: (layout: MessageLayout) => Promise<void>;
 	setCompactView: (enabled: boolean) => Promise<void>;
 	setExpandNewMessages: (enabled: boolean) => Promise<void>;
 
@@ -116,17 +118,16 @@ function makeBooleanSettingSetter(
 	};
 }
 
-/** Creates a setter for an optional limit setting (`null` = off). */
-function makeLimitSettingSetter(
+/** Creates a setter for a setting that saves without a success toast. */
+function makeValueSettingSetter<T>(
 	setSettings: SetSettings,
 	key: keyof AppSettings,
-	apiCall: (limit: number | null) => Promise<unknown>,
-): (limit: number | null) => Promise<void> {
-	return async (limit: number | null) => {
-		if (!isTauri()) return;
+	apiCall: (value: T) => Promise<unknown>,
+): (value: T) => Promise<void> {
+	return async (value: T) => {
 		try {
-			await apiCall(limit);
-			setSettings((prev) => ({ ...prev, [key]: limit }));
+			if (isTauri()) await apiCall(value);
+			setSettings((prev) => ({ ...prev, [key]: value }));
 		} catch (err) {
 			const classified = classifyError(err);
 			toast.error(classified.userMessage);
@@ -430,6 +431,11 @@ export function useSettings(callbacks: SettingsCallbacks = {}): SettingsState {
 				settingsApi.setNotificationSound,
 				"Notification sound",
 			),
+			setMessageLayout: makeValueSettingSetter(
+				setSettings,
+				"messageLayout",
+				settingsApi.setMessageLayout,
+			),
 			setCompactView: makeBooleanSettingSetter(
 				setSettings,
 				"compactView",
@@ -453,12 +459,12 @@ export function useSettings(callbacks: SettingsCallbacks = {}): SettingsState {
 				"favoritesEnabled",
 				settingsApi.setFavoritesEnabled,
 			),
-			setRetentionMaxAgeDays: makeLimitSettingSetter(
+			setRetentionMaxAgeDays: makeValueSettingSetter(
 				setSettings,
 				"retentionMaxAgeDays",
 				settingsApi.setRetentionMaxAgeDays,
 			),
-			setRetentionMaxPerSubscription: makeLimitSettingSetter(
+			setRetentionMaxPerSubscription: makeValueSettingSetter(
 				setSettings,
 				"retentionMaxPerSubscription",
 				settingsApi.setRetentionMaxPerSubscription,

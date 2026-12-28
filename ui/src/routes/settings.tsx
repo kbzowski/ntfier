@@ -92,6 +92,8 @@ function SettingsWindow() {
 				onNotificationShowImagesChange={s.setNotificationShowImages}
 				notificationSound={settings.notificationSound ?? true}
 				onNotificationSoundChange={s.setNotificationSound}
+				messageLayout={settings.messageLayout}
+				onMessageLayoutChange={s.setMessageLayout}
 				compactView={settings.compactView ?? false}
 				onCompactViewChange={s.setCompactView}
 				expandNewMessages={settings.expandNewMessages ?? true}

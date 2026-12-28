@@ -23,6 +23,21 @@ const PRIORITY_ICONS: Record<number, LucideIcon> = {
 	5: TriangleExclamationPoint,
 };
 
+/** Icon only, for the row layouts. */
+export function PriorityIcon({ priority }: { priority: number }) {
+	if (priority === 3) return null;
+
+	const { label, textClass } = PRIORITY_CONFIG[priority];
+	const Icon = PRIORITY_ICONS[priority];
+
+	return (
+		<span title={`${label} priority`} className={textClass}>
+			<Icon className="h-4 w-4" aria-hidden="true" />
+			<span className="sr-only">{label} priority</span>
+		</span>
+	);
+}
+
 export function PriorityBadge({ priority, className }: PriorityBadgeProps) {
 	if (priority === 3) return null;
 

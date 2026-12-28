@@ -1,9 +1,32 @@
-import { Check, LayoutList, Monitor, Star } from "lucide-react";
+import { Check, ChevronDown, LayoutList, Monitor, Star } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { SettingCheckbox } from "@/components/ui/setting-checkbox";
+import { isAlwaysCollapsed } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { ThemeDefinition } from "@/themes";
+import type { MessageLayout } from "@/types/ntfy";
+
+const MESSAGE_LAYOUTS: Record<
+	MessageLayout,
+	{ name: string; description: string }
+> = {
+	cards: { name: "AI Slop", description: "A card for every message" },
+	tickets: { name: "Tickets", description: "Cards with a header strip" },
+	notes: { name: "Notes", description: "Cards colored by priority" },
+	logbook: { name: "Logbook", description: "Rows by time, grouped by day" },
+	inbox: { name: "Inbox", description: "One line each, click to expand" },
+	chat: { name: "Chat", description: "Grouped under the topic name" },
+};
 
 interface AppearanceTabProps {
 	themeId: string;
@@ -11,6 +34,8 @@ interface AppearanceTabProps {
 	isSystemMode: boolean;
 	onSystemModeChange: (enabled: boolean) => void;
 	availableThemes: ThemeDefinition[];
+	messageLayout: MessageLayout;
+	onMessageLayoutChange: (layout: MessageLayout) => void;
 	compactView: boolean;
 	onCompactViewChange: (enabled: boolean) => void;
 	expandNewMessages: boolean;
@@ -164,6 +189,8 @@ export function AppearanceTab({
 	isSystemMode,
 	onSystemModeChange,
 	availableThemes,
+	messageLayout,
+	onMessageLayoutChange,
 	compactView,
 	onCompactViewChange,
 	expandNewMessages,
@@ -234,23 +261,63 @@ export function AppearanceTab({
 					Message Display
 				</h4>
 
-				<SettingCheckbox
-					id="compact-view"
-					checked={compactView}
-					onCheckedChange={onCompactViewChange}
-					label="Compact view"
-					description="Show messages in collapsed accordion style. Click to expand."
-				/>
+				<div className="space-y-2">
+					<Label htmlFor="message-layout">Layout</Label>
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<Button
+								id="message-layout"
+								variant="outline"
+								className="w-full justify-between font-normal"
+							>
+								{MESSAGE_LAYOUTS[messageLayout].name}
+								<ChevronDown className="h-4 w-4 text-muted-foreground" />
+							</Button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent
+							align="start"
+							className="w-(--radix-dropdown-menu-trigger-width)"
+						>
+							<DropdownMenuRadioGroup
+								value={messageLayout}
+								onValueChange={(value) =>
+									onMessageLayoutChange(value as MessageLayout)
+								}
+							>
+								{Object.entries(MESSAGE_LAYOUTS).map(([id, layout]) => (
+									<DropdownMenuRadioItem key={id} value={id}>
+										{layout.name}
+										<span className="ml-auto text-xs text-muted-foreground">
+											{layout.description}
+										</span>
+									</DropdownMenuRadioItem>
+								))}
+							</DropdownMenuRadioGroup>
+						</DropdownMenuContent>
+					</DropdownMenu>
+				</div>
 
-				{compactView && (
-					<SettingCheckbox
-						id="expand-new-messages"
-						checked={expandNewMessages}
-						onCheckedChange={onExpandNewMessagesChange}
-						label="Expand new messages"
-						description="Automatically expand newly received messages"
-						className="pt-2"
-					/>
+				{!isAlwaysCollapsed(messageLayout) && (
+					<>
+						<SettingCheckbox
+							id="compact-view"
+							checked={compactView}
+							onCheckedChange={onCompactViewChange}
+							label="Compact view"
+							description="Show messages in collapsed accordion style. Click to expand."
+						/>
+
+						{compactView && (
+							<SettingCheckbox
+								id="expand-new-messages"
+								checked={expandNewMessages}
+								onCheckedChange={onExpandNewMessagesChange}
+								label="Expand new messages"
+								description="Automatically expand newly received messages"
+								className="pt-2"
+							/>
+						)}
+					</>
 				)}
 
 				<SettingCheckbox

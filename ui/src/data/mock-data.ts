@@ -521,6 +521,7 @@ export const mockSettings: AppSettings = {
 	notificationShowActions: true,
 	notificationShowImages: true,
 	notificationSound: true,
+	messageLayout: "cards",
 	compactView: false,
 	expandNewMessages: true,
 	deleteLocalOnly: true,

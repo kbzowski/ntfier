@@ -13,6 +13,7 @@ import { mockSubscriptions } from "@/data/mock-data";
 import { useNotifications } from "@/hooks/useNotifications";
 import { type SettingsState, useSettings } from "@/hooks/useSettings";
 import { useTauriEvent } from "@/hooks/useTauriEvent";
+import { isAlwaysCollapsed } from "@/lib/constants";
 import { BackendError, classifyError } from "@/lib/error-classification";
 import { applyServerRemoved } from "@/lib/serverSubscriptions";
 import { isTauri, notificationsApi, subscriptionsApi } from "@/lib/tauri";
@@ -176,7 +177,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 		useCallback(
 			(notification: Notification) => {
 				// Auto-expand new notifications in compact view if enabled
-				if (settings.compactView && settings.expandNewMessages) {
+				if (
+					settings.compactView &&
+					settings.expandNewMessages &&
+					!isAlwaysCollapsed(settings.messageLayout)
+				) {
 					notification.isExpanded = true;
 					notificationsApi.setExpanded(notification.id, true).catch((err) => {
 						console.error("[Background] Failed to persist expand state:", err);
@@ -187,6 +192,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 			[
 				settings.compactView,
 				settings.expandNewMessages,
+				settings.messageLayout,
 				notifications.addNotification,
 			],
 		),

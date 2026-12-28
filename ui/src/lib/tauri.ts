@@ -20,6 +20,7 @@ import type {
 	AppSettings,
 	CreateSubscription,
 	IgnoreRule,
+	MessageLayout,
 	Notification,
 	NotificationDisplayMethod,
 	ServerConfig,
@@ -34,6 +35,7 @@ export type {
 	AppSettings,
 	CreateSubscription,
 	IgnoreRule,
+	MessageLayout,
 	Notification,
 	NotificationDisplayMethod,
 	ServerConfig,
@@ -221,6 +223,10 @@ export const settingsApi = {
 
 	setNotificationSound: async (enabled: boolean) => {
 		await call(commands.setNotificationSound(enabled));
+	},
+
+	setMessageLayout: async (layout: MessageLayout) => {
+		await call(commands.setMessageLayout(layout));
 	},
 
 	setCompactView: async (enabled: boolean) => {

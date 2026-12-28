@@ -8,6 +8,7 @@ import type { ThemeDefinition } from "@/themes";
 import { commands } from "@/types/bindings";
 import type {
 	IgnoreRule,
+	MessageLayout,
 	NotificationDisplayMethod,
 	ServerConfig,
 	Subscription,
@@ -59,6 +60,8 @@ export interface SettingsContentProps {
 	onNotificationShowImagesChange: (enabled: boolean) => void;
 	notificationSound: boolean;
 	onNotificationSoundChange: (enabled: boolean) => void;
+	messageLayout: MessageLayout;
+	onMessageLayoutChange: (layout: MessageLayout) => void;
 	compactView: boolean;
 	onCompactViewChange: (enabled: boolean) => void;
 	expandNewMessages: boolean;
@@ -111,6 +114,8 @@ export function SettingsContent({
 	onNotificationShowImagesChange,
 	notificationSound,
 	onNotificationSoundChange,
+	messageLayout,
+	onMessageLayoutChange,
 	compactView,
 	onCompactViewChange,
 	expandNewMessages,
@@ -190,6 +195,8 @@ export function SettingsContent({
 						isSystemMode={isSystemMode}
 						onSystemModeChange={onSystemModeChange}
 						availableThemes={availableThemes}
+						messageLayout={messageLayout}
+						onMessageLayoutChange={onMessageLayoutChange}
 						compactView={compactView}
 						onCompactViewChange={onCompactViewChange}
 						expandNewMessages={expandNewMessages}

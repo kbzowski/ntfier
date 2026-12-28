@@ -16,15 +16,18 @@ import {
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useTauriEvent } from "@/hooks/useTauriEvent";
+import { isAlwaysCollapsed } from "@/lib/constants";
 import { notificationsApi } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
 import { events } from "@/types/bindings";
 import type {
+	MessageLayout,
 	Notification as NotificationType,
 	Subscription,
 } from "@/types/ntfy";
 import { EmptyState } from "./EmptyState";
 import { NotificationCard } from "./NotificationCard";
+import { DayHeading, isSameDay } from "./RelativeTime";
 
 interface NotificationListHeaderProps {
 	icon: ReactNode;
@@ -105,6 +108,23 @@ function getHeaderIcon(
 	return <Hash className="h-5 w-5 text-muted-foreground" />;
 }
 
+/** First guess at a row's height, until it is measured. */
+const ESTIMATED_HEIGHT: Record<MessageLayout, number> = {
+	cards: 120,
+	tickets: 130,
+	notes: 100,
+	logbook: 90,
+	inbox: 40,
+	chat: 70,
+};
+
+/** Layouts that need space around and between the messages. */
+const BOXED_LAYOUTS: ReadonlySet<MessageLayout> = new Set([
+	"cards",
+	"tickets",
+	"notes",
+]);
+
 const EMPTY_SUBSCRIPTIONS: Subscription[] = [];
 
 interface NotificationListProps {
@@ -116,6 +136,7 @@ interface NotificationListProps {
 	onDelete: (id: string) => void;
 	onToggleFavorite?: (id: string) => void;
 	onExpandedChange?: (id: string, expanded: boolean) => void;
+	layout: MessageLayout;
 	compactView?: boolean;
 	isFavoritesView?: boolean;
 }
@@ -129,9 +150,11 @@ export const NotificationList = memo(function NotificationList({
 	onDelete,
 	onToggleFavorite,
 	onExpandedChange,
+	layout,
 	compactView = false,
 	isFavoritesView = false,
 }: NotificationListProps) {
+	const isCollapsible = compactView || isAlwaysCollapsed(layout);
 	const isAllView = !subscription && !isFavoritesView;
 	const scrollContainerRef = useRef<HTMLDivElement>(null);
 	const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
@@ -203,7 +226,7 @@ export const NotificationList = memo(function NotificationList({
 	const virtualizer = useVirtualizer({
 		count: visibleNotifications.length,
 		getScrollElement: () => scrollContainerRef.current,
-		estimateSize: () => 120,
+		estimateSize: () => ESTIMATED_HEIGHT[layout],
 		overscan: 5,
 		getItemKey: (i) => visibleNotifications[i].id,
 	});
@@ -238,21 +261,38 @@ export const NotificationList = memo(function NotificationList({
 					ref={scrollContainerRef}
 					className="flex-1 overflow-y-auto min-h-0"
 				>
-					<div className="p-3">
+					<div
+						className={cn(
+							BOXED_LAYOUTS.has(layout) ? "p-3" : "pb-3",
+							layout === "chat" && "pt-1.5",
+						)}
+					>
 						<div
 							className="relative"
 							style={{ height: virtualizer.getTotalSize() }}
 						>
 							{virtualizer.getVirtualItems().map((item) => {
 								const notification = visibleNotifications[item.index];
+								const previous = visibleNotifications[item.index - 1];
 								return (
 									<div
 										key={item.key}
 										data-index={item.index}
 										ref={virtualizer.measureElement}
-										className="absolute top-0 left-0 w-full pb-1.5"
+										className={cn(
+											"absolute top-0 left-0 w-full",
+											BOXED_LAYOUTS.has(layout) && "pb-1.5",
+										)}
 										style={{ transform: `translateY(${item.start}px)` }}
 									>
+										{layout === "logbook" &&
+										(!previous ||
+											!isSameDay(
+												previous.timestamp,
+												notification.timestamp,
+											)) ? (
+											<DayHeading timestamp={notification.timestamp} />
+										) : null}
 										{/* delete keyframes animate transform, so they can't share the positioned wrapper */}
 										<div
 											className={cn(
@@ -263,6 +303,10 @@ export const NotificationList = memo(function NotificationList({
 										>
 											<NotificationCard
 												notification={notification}
+												layout={layout}
+												continuesTopic={
+													previous?.topicId === notification.topicId
+												}
 												topicName={
 													showTopicName
 														? topicNames.get(notification.topicId)
@@ -271,8 +315,8 @@ export const NotificationList = memo(function NotificationList({
 												onMarkAsRead={onMarkAsRead}
 												onDelete={handleDelete}
 												onToggleFavorite={onToggleFavorite}
-												isCollapsible={compactView}
-												isExpanded={!compactView || notification.isExpanded}
+												isCollapsible={isCollapsible}
+												isExpanded={!isCollapsible || notification.isExpanded}
 												onExpandedChange={handleExpandedChange}
 											/>
 										</div>

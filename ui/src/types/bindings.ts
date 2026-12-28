@@ -40,6 +40,7 @@ export const commands = {
 	setNotificationShowActions: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_notification_show_actions", { enabled }, options),
 	setNotificationShowImages: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_notification_show_images", { enabled }, options),
 	setNotificationSound: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_notification_sound", { enabled }, options),
+	setMessageLayout: (layout: MessageLayout, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_message_layout", { layout }, options),
 	setCompactView: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_compact_view", { enabled }, options),
 	setExpandNewMessages: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_expand_new_messages", { enabled }, options),
 	setDeleteLocalOnly: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_delete_local_only", { enabled }, options),
@@ -186,6 +187,8 @@ export type AppSettings_Deserialize = {
 	notificationShowImages?: boolean,
 	/**  Play notification sound. */
 	notificationSound?: boolean,
+	/**  How the message list is drawn. */
+	messageLayout?: MessageLayout,
 	/**  Show messages in collapsed accordion style. */
 	compactView?: boolean,
 	/**  Automatically expand newly received messages (when compact view is enabled). */
@@ -220,6 +223,8 @@ export type AppSettings_Serialize = {
 	notificationShowImages: boolean,
 	/**  Play notification sound. */
 	notificationSound: boolean,
+	/**  How the message list is drawn. */
+	messageLayout: MessageLayout,
 	/**  Show messages in collapsed accordion style. */
 	compactView: boolean,
 	/**  Automatically expand newly received messages (when compact view is enabled). */
@@ -317,6 +322,21 @@ export type IgnoreRule_Serialize = {
 };
 
 export type IgnoreRulesChanged = null;
+
+/**  How the message list is drawn. */
+export type MessageLayout = 
+/**  A bordered card per message. */
+"cards" | 
+/**  Cards with a header strip for the topic, priority and time. */
+"tickets" | 
+/**  Cards filled with a priority color until they are read. */
+"notes" | 
+/**  Flat rows with the time on the left, grouped by day. */
+"logbook" | 
+/**  One line per message, expanded on click. */
+"inbox" | 
+/**  Consecutive messages of a topic grouped under its name. */
+"chat";
 
 export type NewNotification = NewNotification_Serialize | NewNotification_Deserialize;
 
