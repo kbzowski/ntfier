@@ -45,7 +45,7 @@ impl Database {
         }
 
         let id = uuid::Uuid::new_v4().to_string();
-        let created_at = chrono::Utc::now().timestamp_millis();
+        let created_at = crate::clock::now_millis();
 
         {
             let mut conn = self.conn()?;

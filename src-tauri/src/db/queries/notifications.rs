@@ -303,7 +303,7 @@ impl Database {
         let mut removed = 0;
 
         if let Some(days) = max_age_days {
-            let cutoff = chrono::Utc::now().timestamp_millis() - i64::from(days) * 86_400_000;
+            let cutoff = crate::clock::now_millis() - i64::from(days) * 86_400_000;
             removed += diesel::delete(
                 notifications::table
                     .filter(notifications::is_favorite.eq(0))
@@ -571,7 +571,7 @@ pub mod tests {
     }
 
     fn days_ago(days: i64) -> i64 {
-        chrono::Utc::now().timestamp() - days * 86_400
+        crate::clock::now_secs() - days * 86_400
     }
 
     #[test]
