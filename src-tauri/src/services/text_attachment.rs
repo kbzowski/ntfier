@@ -110,7 +110,7 @@ mod tests {
             .unwrap()
             .into_notification("sub".to_string());
 
-        let file = inline_candidate(&n, &url, chrono::Utc::now().timestamp()).unwrap();
+        let file = inline_candidate(&n, &url, crate::clock::now_secs()).unwrap();
         assert!(n.attachments[0].expires.is_some());
         assert_eq!(fetch(file).await.as_deref(), Some(body.as_str()));
     }

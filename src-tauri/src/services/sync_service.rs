@@ -176,7 +176,7 @@ impl SyncService {
         };
 
         // A poll is all catch-up; no open frame, so our clock is the reference
-        let polled_at = chrono::Utc::now().timestamp();
+        let polled_at = crate::clock::now_secs();
         for msg in messages {
             if let Err(e) =
                 ConnectionManager::receive_message(handle, &sub.id, msg, polled_at).await
