@@ -2,6 +2,5 @@ packages:
   - "ui"
 
 allowBuilds:
-  esbuild: true
   # The prepare script already runs `lefthook install`
   "@evilmartians/lefthook": false
