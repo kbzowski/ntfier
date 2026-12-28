@@ -59,7 +59,7 @@ async fn check_credential(
     let Some(auth) = server.auth_header() else {
         return Ok((server, None));
     };
-    let account = NtfyClient::new()?
+    let account = NtfyClient::new(server.header_map())?
         .get_account(&server.url, Some(&auth))
         .await?;
     if account.is_signed_in() {
@@ -82,15 +82,16 @@ pub async fn add_server(
     mut server: ServerConfig,
 ) -> Result<SavedServer, AppError> {
     server.url = canonical_url(&server.url)?;
+    server.validate_headers()?;
     conn_manager
-        .ensure_supported(&server.url, server.auth_header().as_deref())
+        .ensure_supported(&server.url, Some(&server))
         .await?;
     let (server, warning) = check_credential(server).await?;
     let url = emit_settings_changed(&app_handle, db.add_server(server))?;
     Ok(SavedServer { url, warning })
 }
 
-/// Changes a server's login in place and reconnects its subscriptions with it.
+/// Changes a server's login and custom headers in place and reconnects its subscriptions with them.
 #[tauri::command]
 pub async fn update_server(
     app_handle: AppHandle,
@@ -98,8 +99,9 @@ pub async fn update_server(
     conn_manager: State<'_, ConnectionManager>,
     server: ServerConfig,
 ) -> Result<SavedServer, AppError> {
+    server.validate_headers()?;
     let (server, warning) = check_credential(server).await?;
-    emit_settings_changed(&app_handle, db.update_server_credential(&server))?;
+    emit_settings_changed(&app_handle, db.update_server(&server))?;
     conn_manager.reconnect_server(&server.url).await;
     // The (possibly new) account's topics come in with an account sync
     let url = server.url.clone();

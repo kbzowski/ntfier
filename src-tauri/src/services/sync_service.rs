@@ -42,16 +42,14 @@ impl SyncService {
         let db: tauri::State<Database> = handle.state();
         let conn_manager: tauri::State<ConnectionManager> = handle.state();
 
-        let Some(auth) = db
-            .get_servers_with_credentials()?
-            .into_iter()
-            .find(|s| s.url == server_url)
-            .and_then(|s| s.auth_header())
-        else {
+        let Some(server) = db.get_server(server_url)? else {
+            return Ok(());
+        };
+        let Some(auth) = server.auth_header() else {
             return Ok(());
         };
 
-        let client = NtfyClient::new()?;
+        let client = NtfyClient::new(server.header_map())?;
         let account = match client.get_account(server_url, Some(&auth)).await {
             Err(e @ AppError::Auth(_)) => {
                 conn_manager

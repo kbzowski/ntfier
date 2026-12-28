@@ -4,7 +4,7 @@ use crate::commands::notifications::refresh_tray;
 
 use crate::db::Database;
 use crate::error::AppError;
-use crate::models::{canonical_url, CreateSubscription, Subscription};
+use crate::models::{canonical_url, CreateSubscription, ServerConfig, Subscription};
 use crate::services::{ConnectionManager, NtfyClient};
 
 #[tauri::command]
@@ -21,15 +21,12 @@ pub async fn add_subscription(
     subscription.validate()?;
     subscription.server_url = canonical_url(&subscription.server_url)?;
     // Before saving: creating the subscription also creates an unknown server
-    let auth = db
-        .get_servers_with_credentials()?
-        .into_iter()
-        .find(|s| s.url == subscription.server_url)
-        .and_then(|s| s.auth_header());
+    let server = db.get_server(&subscription.server_url)?;
+    let auth = server.as_ref().and_then(ServerConfig::auth_header);
     conn_manager
-        .ensure_supported(&subscription.server_url, auth.as_deref())
+        .ensure_supported(&subscription.server_url, server.as_ref())
         .await?;
-    let client = NtfyClient::new()?;
+    let client = NtfyClient::new(server.map(|s| s.header_map()).unwrap_or_default())?;
     client
         .check_topic_access(
             &subscription.server_url,
@@ -64,13 +61,10 @@ pub async fn remove_subscription(
     // Account first, unless the user chose to remove it here only after that failed
     if !local_only {
         if let Some(sub) = db.get_subscription_by_id(&id)? {
-            let auth = db
-                .get_servers_with_credentials()?
-                .into_iter()
-                .find(|s| s.url == sub.server_url)
-                .and_then(|s| s.auth_header());
-            if let Some(auth) = auth {
-                NtfyClient::new()?
+            let server = db.get_server(&sub.server_url)?;
+            let auth = server.as_ref().and_then(ServerConfig::auth_header);
+            if let (Some(server), Some(auth)) = (server, auth) {
+                NtfyClient::new(server.header_map())?
                     .remove_account_subscription(&sub.server_url, &auth, &sub.topic)
                     .await
                     .map_err(|e| AppError::AccountSync(e.to_string()))?;

@@ -6,7 +6,8 @@
 
 import { useCallback, useState } from "react";
 import { getErrorMessage } from "@/lib/error-classification";
-import type { ServerConfig } from "@/types/ntfy";
+import { cleanHeaders, headersComplete } from "@/lib/serverHeaders";
+import type { HttpHeader, ServerConfig } from "@/types/ntfy";
 
 export type AuthMode = "none" | "password" | "token";
 
@@ -27,8 +28,8 @@ function authModeOf(server: ServerConfig): AuthMode {
 }
 
 /**
- * Hook for the server form: add a server, or edit the login of an existing one
- * (the URL can't change). One credential per server: password or access token.
+ * Hook for the server form: add a server, or edit the login and headers of an
+ * existing one (the URL can't change). One credential per server: password or access token.
  */
 export function useServerForm({ onAdd, onUpdate }: UseServerFormOptions) {
 	const [mode, setMode] = useState<FormMode>(null);
@@ -37,6 +38,7 @@ export function useServerForm({ onAdd, onUpdate }: UseServerFormOptions) {
 	const [username, setUsername] = useState("");
 	const [password, setPassword] = useState("");
 	const [token, setToken] = useState("");
+	const [headers, setHeaders] = useState<HttpHeader[]>([]);
 	const [showSecret, setShowSecret] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -47,6 +49,7 @@ export function useServerForm({ onAdd, onUpdate }: UseServerFormOptions) {
 		setUsername(server?.username ?? "");
 		setPassword(server?.password ?? "");
 		setToken(server?.token ?? "");
+		setHeaders(server?.headers ?? []);
 		setShowSecret(false);
 	}, []);
 
@@ -80,9 +83,10 @@ export function useServerForm({ onAdd, onUpdate }: UseServerFormOptions) {
 		authMode === "none" ||
 		(authMode === "password" && !!username.trim() && !!password) ||
 		(authMode === "token" && !!token.trim());
+	const isComplete = credentialComplete && headersComplete(headers);
 
 	const handleSubmit = useCallback(async () => {
-		if (!url.trim() || !mode || !credentialComplete) return;
+		if (!url.trim() || !mode || !isComplete) return;
 
 		setIsLoading(true);
 		setError(null);
@@ -92,6 +96,7 @@ export function useServerForm({ onAdd, onUpdate }: UseServerFormOptions) {
 			username: authMode === "password" ? username.trim() : null,
 			password: authMode === "password" ? password : null,
 			token: authMode === "token" ? token.trim() : null,
+			headers: cleanHeaders(headers),
 		};
 
 		try {
@@ -107,23 +112,25 @@ export function useServerForm({ onAdd, onUpdate }: UseServerFormOptions) {
 	}, [
 		url,
 		mode,
-		credentialComplete,
+		isComplete,
 		authMode,
 		username,
 		password,
 		token,
+		headers,
 		onAdd,
 		onUpdate,
 		fill,
 	]);
 
 	return {
-		formData: { url, authMode, username, password, token },
+		formData: { url, authMode, username, password, token, headers },
 		setUrl,
 		setAuthMode,
 		setUsername,
 		setPassword,
 		setToken,
+		setHeaders,
 		showSecret,
 		toggleShowSecret,
 		isOpen: mode !== null,
@@ -135,6 +142,6 @@ export function useServerForm({ onAdd, onUpdate }: UseServerFormOptions) {
 		error,
 		clearError,
 		handleSubmit,
-		canSubmit: !!url.trim() && credentialComplete && !isLoading,
+		canSubmit: !!url.trim() && isComplete && !isLoading,
 	};
 }

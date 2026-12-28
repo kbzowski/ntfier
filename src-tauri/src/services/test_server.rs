@@ -13,12 +13,17 @@ pub const TOKEN: &str = "tk_ntfiertestaccesstoken00000001";
 /// Denied to everyone on the test server.
 pub const LOCKED_TOPIC: &str = "locked";
 
-fn env_url(name: &str) -> Option<String> {
-    let url = std::env::var(name).ok()?;
+/// Needed before any HTTP client is built.
+pub fn install_tls_provider() {
     // reqwest is built without a default TLS provider, see lib.rs::run()
     // ring is deprecated for lacking post-quantum key exchange; aws-lc-rs would need cmake and NASM.
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
+}
+
+fn env_url(name: &str) -> Option<String> {
+    let url = std::env::var(name).ok()?;
+    install_tls_provider();
     Some(url)
 }
 

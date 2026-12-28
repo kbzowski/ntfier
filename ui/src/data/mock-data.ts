@@ -516,6 +516,7 @@ export const mockSettings: AppSettings = {
 			username: null,
 			password: null,
 			token: null,
+			headers: [],
 			isDefault: true,
 		},
 		{
@@ -523,6 +524,7 @@ export const mockSettings: AppSettings = {
 			username: "admin",
 			password: "********",
 			token: null,
+			headers: [],
 			isDefault: false,
 		},
 	],

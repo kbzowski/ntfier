@@ -13,6 +13,8 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useShowImages } from "@/context/ShowImagesContext";
+import { useAttachmentImage } from "@/hooks/useAttachmentImage";
+import { downloadAttachment } from "@/lib/downloadAttachment";
 import { classifyError } from "@/lib/error-classification";
 import { isTauri } from "@/lib/tauri";
 import { formatFileSize } from "@/lib/utils";
@@ -117,9 +119,12 @@ function ImageCard({
 	attachment: Attachment;
 	onImageClick: (attachment: Attachment) => void;
 	onImageError: (id: string) => void;
-	onDownload: (url: string) => void;
+	onDownload: (attachment: Attachment) => void;
 	isLoading?: boolean;
 }) {
+	const { src, onError } = useAttachmentImage(attachment.url, () =>
+		onImageError(attachment.id),
+	);
 	return (
 		<div className="rounded-lg overflow-hidden border border-border bg-muted/30 relative">
 			{isLoading && (
@@ -135,10 +140,10 @@ function ImageCard({
 				disabled={isLoading}
 			>
 				<img
-					src={attachment.url}
+					src={src}
 					alt={attachment.name}
 					className="max-h-48 w-auto object-contain"
-					onError={() => onImageError(attachment.id)}
+					onError={onError}
 				/>
 			</button>
 			<div className="px-3 py-2 flex items-center justify-between text-xs text-muted-foreground border-t border-border">
@@ -154,7 +159,7 @@ function ImageCard({
 					aria-label="Download attachment"
 					onClick={(e) => {
 						e.stopPropagation();
-						onDownload(attachment.url);
+						onDownload(attachment);
 					}}
 				>
 					<Download className="h-3.5 w-3.5" />
@@ -169,7 +174,7 @@ function FileCard({
 	onDownload,
 }: {
 	attachment: Attachment;
-	onDownload: (url: string) => void;
+	onDownload: (attachment: Attachment) => void;
 }) {
 	return (
 		<div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted/30">
@@ -187,7 +192,7 @@ function FileCard({
 				size="icon"
 				className="h-8 w-8 shrink-0"
 				aria-label="Download attachment"
-				onClick={() => onDownload(attachment.url)}
+				onClick={() => onDownload(attachment)}
 			>
 				<Download className="h-4 w-4" />
 			</Button>
@@ -215,17 +220,13 @@ export const NotificationAttachments = memo(function NotificationAttachments({
 	);
 	const showImages = useShowImages();
 
-	const handleDownload = useCallback(async (url: string) => {
+	const handleDownload = useCallback(async ({ url, name }: Attachment) => {
 		try {
-			if (isTauri()) {
-				await open(url);
-			} else {
-				window.open(url, "_blank", "noopener,noreferrer");
-			}
+			await downloadAttachment(url, name);
 		} catch (err) {
 			const classified = classifyError(err);
 			toast.error(classified.userMessage, {
-				description: "Failed to open attachment",
+				description: "Failed to download attachment",
 				action: {
 					label: "Copy URL",
 					onClick: () => {

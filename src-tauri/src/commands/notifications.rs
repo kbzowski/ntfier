@@ -2,7 +2,7 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::db::Database;
 use crate::error::AppError;
-use crate::models::Notification;
+use crate::models::{Notification, ServerConfig};
 use crate::services::{NtfyClient, TrayManager};
 
 /// Helper to refresh tray icon after unread count changes
@@ -72,13 +72,11 @@ pub async fn delete_notification(
             // Look up subscription to get server_url and topic
             if let Some(subscription) = db.get_subscription_by_id(&subscription_id)? {
                 // Find credentials for this server
-                let auth = db
-                    .get_servers_with_credentials()?
-                    .into_iter()
-                    .find(|s| s.url == subscription.server_url)
-                    .and_then(|s| s.auth_header());
+                let server = db.get_server(&subscription.server_url)?;
+                let auth = server.as_ref().and_then(ServerConfig::auth_header);
+                let headers = server.map(|s| s.header_map()).unwrap_or_default();
 
-                match NtfyClient::new() {
+                match NtfyClient::new(headers) {
                     Ok(client) => {
                         if let Err(e) = client
                             .delete_message(

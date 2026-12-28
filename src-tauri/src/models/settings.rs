@@ -1,7 +1,12 @@
 //! Application settings and server configuration.
 
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue, AUTHORIZATION};
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use std::collections::HashSet;
+use url::Url;
+
+use crate::error::AppError;
 
 /// Notification display method.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
@@ -64,6 +69,23 @@ impl MessageLayout {
     }
 }
 
+/// A custom HTTP header, e.g. for a proxy in front of the server.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct HttpHeader {
+    pub name: String,
+    pub value: String,
+}
+
+/// Headers the connection itself sets.
+const RESERVED_HEADERS: [&str; 6] = [
+    "host",
+    "connection",
+    "upgrade",
+    "content-length",
+    "content-type",
+    "transfer-encoding",
+];
+
 /// Configuration for a single ntfy server.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -76,6 +98,9 @@ pub struct ServerConfig {
     #[serde(default)]
     pub token: Option<String>,
     pub is_default: bool,
+    /// Sent with every request to this server, and to no other host.
+    #[serde(default)]
+    pub headers: Vec<HttpHeader>,
 }
 
 impl ServerConfig {
@@ -92,6 +117,49 @@ impl ServerConfig {
             (Some(_), None) => None,
             (None, _) => nonempty(&self.token).map(|t| format!("Bearer {t}")),
         }
+    }
+
+    /// Checks the custom headers before they're saved.
+    pub fn validate_headers(&self) -> Result<(), AppError> {
+        let mut seen = HashSet::new();
+        for header in &self.headers {
+            let invalid =
+                |why: &str| AppError::Validation(format!("Header {}: {why}", header.name));
+            let name = HeaderName::from_bytes(header.name.as_bytes())
+                .map_err(|_| invalid("this isn't a valid header name"))?;
+            HeaderValue::from_str(&header.value)
+                .map_err(|_| invalid("the value has characters a header can't have"))?;
+            if RESERVED_HEADERS.contains(&name.as_str())
+                || name.as_str().starts_with("sec-websocket-")
+            {
+                return Err(invalid("this one is set by the connection itself"));
+            }
+            if name == AUTHORIZATION && self.auth_header().is_some() {
+                return Err(invalid("the server's login already uses it"));
+            }
+            if !seen.insert(name) {
+                return Err(invalid("it's listed twice"));
+            }
+        }
+        Ok(())
+    }
+
+    /// The custom headers, ready to send.
+    pub fn header_map(&self) -> HeaderMap {
+        self.headers
+            .iter()
+            .filter_map(|h| {
+                let mut value = HeaderValue::from_str(&h.value).ok()?;
+                value.set_sensitive(true);
+                Some((HeaderName::from_bytes(h.name.as_bytes()).ok()?, value))
+            })
+            .collect()
+    }
+
+    /// Whether the URL is one of this server's own attachment files.
+    pub fn hosts_file(&self, url: &str) -> bool {
+        // Parsed first, so `/file/../` can't point it at another path
+        Url::parse(url).is_ok_and(|u| u.as_str().starts_with(&format!("{}/file/", self.url)))
     }
 }
 
@@ -181,6 +249,7 @@ impl Default for AppSettings {
                 password: None,
                 token: None,
                 is_default: true,
+                headers: vec![],
             }],
             default_server: "https://ntfy.sh".to_string(),
             minimize_to_tray: true,
@@ -204,6 +273,56 @@ impl Default for AppSettings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn server(token: Option<&str>, headers: &[(&str, &str)]) -> ServerConfig {
+        ServerConfig {
+            url: "https://ntfy.example".to_string(),
+            username: None,
+            password: None,
+            token: token.map(str::to_string),
+            is_default: false,
+            headers: headers
+                .iter()
+                .map(|(name, value)| HttpHeader {
+                    name: (*name).to_string(),
+                    value: (*value).to_string(),
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn rejects_headers_that_cannot_be_sent() {
+        let ok =
+            |token, headers: &[(&str, &str)]| server(token, headers).validate_headers().is_ok();
+        assert!(ok(
+            Some("tk"),
+            &[("CF-Access-Client-Id", "a"), ("X-B", "b")]
+        ));
+        assert!(!ok(None, &[("Bad Name", "a")]));
+        assert!(!ok(None, &[("X-A", "a\r\nX-B: b")]));
+        assert!(!ok(None, &[("Host", "a")]));
+        assert!(!ok(None, &[("Sec-WebSocket-Key", "a")]));
+        assert!(!ok(None, &[("X-A", "a"), ("x-a", "b")]));
+        // Free for the proxy only when the login doesn't need it
+        assert!(ok(None, &[("Authorization", "Basic x")]));
+        assert!(!ok(Some("tk"), &[("Authorization", "Basic x")]));
+    }
+
+    #[test]
+    fn only_own_files_count_as_hosted() {
+        let s = server(None, &[]);
+        assert!(s.hosts_file("https://ntfy.example/file/a.png"));
+        for url in [
+            "https://ntfy.example/file/../admin",
+            "https://ntfy.example/file/%2e%2e/admin",
+            "https://ntfy.example.evil.com/file/a.png",
+            "https://ntfy.example@evil.com/file/a.png",
+            "http://ntfy.example/file/a.png",
+        ] {
+            assert!(!s.hosts_file(url), "{url}");
+        }
+    }
 
     #[test]
     fn message_layout_survives_storage() {

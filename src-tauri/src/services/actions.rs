@@ -108,6 +108,7 @@ mod tests {
             password: Some(test_server::PASS.to_string()),
             token: None,
             is_default: false,
+            headers: vec![],
         }
         .auth_header()
         .unwrap();

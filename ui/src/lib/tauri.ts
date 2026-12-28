@@ -171,6 +171,17 @@ export const notificationsApi = {
 	getFavorites: () => call(commands.getFavoriteNotifications()),
 };
 
+// ===== Attachments API =====
+
+export const attachmentsApi = {
+	/** A server's own image as a `data:` URL, for when the webview can't load it. */
+	loadImage: (url: string) => call(commands.loadAttachmentImage(url)),
+
+	/** Path of the saved file, or `null` when the browser should download it. */
+	download: (url: string, name: string) =>
+		call(commands.downloadAttachment(url, name)),
+};
+
 // ===== Settings API =====
 
 export const settingsApi = {

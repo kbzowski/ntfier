@@ -7,6 +7,7 @@ import {
 	RefreshCw,
 	Server,
 	Trash,
+	X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -71,6 +72,7 @@ export function ServerConfigForm({
 		setUsername,
 		setPassword,
 		setToken,
+		setHeaders,
 		showSecret,
 		toggleShowSecret,
 		isOpen,
@@ -119,6 +121,14 @@ export function ServerConfigForm({
 			)}
 		</Button>
 	);
+
+	const changeHeader = (
+		index: number,
+		change: Partial<(typeof formData.headers)[number]>,
+	) =>
+		setHeaders(
+			formData.headers.map((h, i) => (i === index ? { ...h, ...change } : h)),
+		);
 
 	return (
 		<>
@@ -196,7 +206,7 @@ export function ServerConfigForm({
 									variant="ghost"
 									size="icon"
 									className="h-8 w-8"
-									aria-label={`Edit login for ${server.url}`}
+									aria-label={`Edit ${server.url}`}
 									onClick={() => startEditing(server)}
 								>
 									<Pencil className="h-4 w-4" />
@@ -297,6 +307,65 @@ export function ServerConfigForm({
 								</div>
 							</div>
 						)}
+
+						<fieldset className="space-y-2">
+							<legend className="text-sm font-medium">Custom headers</legend>
+							<p className="text-xs text-muted-foreground">
+								Sent with every request to this server, e.g. for a proxy that
+								needs its own login.
+							</p>
+							{formData.headers.map((header, i) => (
+								// biome-ignore lint/suspicious/noArrayIndexKey: rows are controlled and have no id
+								<div key={i} className="flex items-center gap-2">
+									<Input
+										aria-label={`Header ${i + 1} name`}
+										placeholder="Name"
+										value={header.name}
+										onChange={(e) => changeHeader(i, { name: e.target.value })}
+										disabled={isLoading}
+									/>
+									<div className="relative w-full">
+										<Input
+											aria-label={`Header ${i + 1} value`}
+											type={showSecret ? "text" : "password"}
+											autoComplete="off"
+											placeholder="Value"
+											className="pr-10"
+											value={header.value}
+											onChange={(e) =>
+												changeHeader(i, { value: e.target.value })
+											}
+											disabled={isLoading}
+										/>
+										{secretToggle}
+									</div>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon"
+										className="h-8 w-8 shrink-0"
+										aria-label={`Remove header ${i + 1}`}
+										onClick={() =>
+											setHeaders(formData.headers.filter((_, j) => j !== i))
+										}
+										disabled={isLoading}
+									>
+										<X className="h-4 w-4" />
+									</Button>
+								</div>
+							))}
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={() =>
+									setHeaders([...formData.headers, { name: "", value: "" }])
+								}
+								disabled={isLoading}
+							>
+								Add header
+							</Button>
+						</fieldset>
 
 						<div className="flex gap-2 pt-2">
 							<Button type="submit" disabled={!canSubmit}>
