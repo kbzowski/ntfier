@@ -80,7 +80,7 @@ impl VersionCheck {
 
 /// Maps the answer to the `copy` action probe. Only 2.17+ knows the `copy` action,
 /// so both versions reject the empty probe, with different texts.
-/// Network errors and 5xx aren't results: the caller retries like any connection error.
+/// Network errors, 429 and 5xx aren't results: the caller retries like any connection error.
 pub fn classify_probe(status: StatusCode, body: &str) -> Result<VersionCheck, AppError> {
     match status {
         StatusCode::BAD_REQUEST if body.contains("parameter 'value' is required") => {
@@ -88,6 +88,7 @@ pub fn classify_probe(status: StatusCode, body: &str) -> Result<VersionCheck, Ap
         }
         StatusCode::BAD_REQUEST if body.contains("cannot be 'copy'") => Ok(VersionCheck::TooOld),
         StatusCode::UNAUTHORIZED => Err(AppError::Auth(WRONG_CREDENTIALS.to_string())),
+        StatusCode::TOO_MANY_REQUESTS => Err(AppError::RateLimited(RATE_LIMITED.to_string())),
         s if s.is_server_error() => Err(AppError::Connection(format!(
             "Version check: server returned {s}"
         ))),
@@ -168,6 +169,8 @@ impl NtfyClient {
             .map_err(|e| AppError::Connection(format!("Failed to reach {server_url}: {e}")))?;
         match response.status() {
             StatusCode::OK | StatusCode::UNAUTHORIZED => Ok(VersionCheck::Ok),
+            // Says nothing about the version, and the probe would only be refused too
+            StatusCode::TOO_MANY_REQUESTS => Err(AppError::RateLimited(RATE_LIMITED.to_string())),
             s if s.is_server_error() => Err(AppError::Connection(format!(
                 "Version check: server returned {s}"
             ))),
@@ -403,6 +406,11 @@ mod tests {
         assert!(matches!(
             classify_probe(StatusCode::BAD_GATEWAY, ""),
             Err(AppError::Connection(_))
+        ));
+        // Being rate limited must not mark the server as unsupported
+        assert!(matches!(
+            classify_probe(StatusCode::TOO_MANY_REQUESTS, ""),
+            Err(AppError::RateLimited(_))
         ));
     }
 

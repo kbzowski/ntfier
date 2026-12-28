@@ -8,6 +8,7 @@ import {
 	useState,
 } from "react";
 import { toast } from "sonner";
+import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { Card, CardContent } from "@/components/ui/card";
 import {
 	Collapsible,
@@ -152,9 +153,14 @@ export const NotificationCard = memo(function NotificationCard({
 			{notification.message && (
 				<div className="mt-2 text-sm text-muted-foreground selectable">
 					{notification.markdown ? (
-						<Suspense fallback={<span>{notification.message}</span>}>
-							<MarkdownContent content={notification.message} />
-						</Suspense>
+						// Senders control this text: if it breaks the parser, show it as sent
+						<ErrorBoundary
+							fallback={<PlainContent content={notification.message} />}
+						>
+							<Suspense fallback={<span>{notification.message}</span>}>
+								<MarkdownContent content={notification.message} />
+							</Suspense>
+						</ErrorBoundary>
 					) : (
 						<PlainContent content={notification.message} />
 					)}
