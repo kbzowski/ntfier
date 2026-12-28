@@ -80,7 +80,8 @@ export const NotificationHeader = memo(function NotificationHeader({
 				{showChevron && (
 					<ChevronRight
 						className={cn(
-							"h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200",
+							// Rotated, it would sit above the card's trigger and swallow clicks
+							"pointer-events-none h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200",
 							isExpanded && "rotate-90",
 						)}
 					/>
@@ -102,7 +103,7 @@ export const NotificationHeader = memo(function NotificationHeader({
 						aria-label="Open link"
 						title={click}
 						onClick={handleOpenClick}
-						className="p-1 rounded-sm text-muted-foreground hover:text-foreground"
+						className="relative p-1 rounded-sm text-muted-foreground hover:text-foreground"
 					>
 						<ExternalLink className="h-4 w-4" />
 					</button>
@@ -115,7 +116,7 @@ export const NotificationHeader = memo(function NotificationHeader({
 						}
 						onClick={handleToggleFavorite}
 						className={cn(
-							"p-1 rounded-sm transition-opacity",
+							"relative p-1 rounded-sm transition-opacity",
 							isFavorite
 								? "text-yellow-500 opacity-100"
 								: "opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-yellow-500",
@@ -129,7 +130,7 @@ export const NotificationHeader = memo(function NotificationHeader({
 						type="button"
 						aria-label="Delete notification"
 						onClick={handleDelete}
-						className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-sm hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+						className="relative opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-sm hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
 					>
 						<Trash className="h-4 w-4" />
 					</button>

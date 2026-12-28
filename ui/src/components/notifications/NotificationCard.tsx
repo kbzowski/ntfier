@@ -221,10 +221,15 @@ export const NotificationCard = memo(function NotificationCard({
 									!notification.read && "bg-accent/20",
 								)}
 							>
-								<CollapsibleTrigger className="w-full text-left cursor-pointer block px-6 py-4">
+								<div className="relative px-6 py-4">
+									{/* Lies over the header instead of wrapping it: the header has buttons */}
+									<CollapsibleTrigger
+										aria-label={notification.title || "Message details"}
+										className="absolute inset-0 cursor-pointer"
+									/>
 									{topicBadge}
 									{header}
-								</CollapsibleTrigger>
+								</div>
 								<CollapsibleContent className="collapsible-content overflow-hidden">
 									<div className="px-6 pb-4">{details}</div>
 								</CollapsibleContent>

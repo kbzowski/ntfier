@@ -121,23 +121,26 @@ function ImageCard({
 	isLoading?: boolean;
 }) {
 	return (
-		<button
-			type="button"
-			className="rounded-lg overflow-hidden border border-border bg-muted/30 cursor-pointer w-full text-left relative"
-			onClick={() => onImageClick(attachment)}
-			disabled={isLoading}
-		>
+		<div className="rounded-lg overflow-hidden border border-border bg-muted/30 relative">
 			{isLoading && (
 				<div className="absolute inset-0 bg-background/80 flex items-center justify-center z-10">
 					<LoaderCircle className="h-6 w-6 animate-spin text-primary" />
 				</div>
 			)}
-			<img
-				src={attachment.url}
-				alt={attachment.name}
-				className="max-h-48 w-auto object-contain"
-				onError={() => onImageError(attachment.id)}
-			/>
+			{/* ::after stretches the button over the whole card */}
+			<button
+				type="button"
+				className="block w-full text-left cursor-pointer outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+				onClick={() => onImageClick(attachment)}
+				disabled={isLoading}
+			>
+				<img
+					src={attachment.url}
+					alt={attachment.name}
+					className="max-h-48 w-auto object-contain"
+					onError={() => onImageError(attachment.id)}
+				/>
+			</button>
 			<div className="px-3 py-2 flex items-center justify-between text-xs text-muted-foreground border-t border-border">
 				<div className="flex items-center gap-2">
 					<ImageIcon className="h-3.5 w-3.5" />
@@ -147,7 +150,7 @@ function ImageCard({
 				<Button
 					variant="ghost"
 					size="icon"
-					className="h-6 w-6 shrink-0"
+					className="relative h-6 w-6 shrink-0"
 					aria-label="Download attachment"
 					onClick={(e) => {
 						e.stopPropagation();
@@ -157,7 +160,7 @@ function ImageCard({
 					<Download className="h-3.5 w-3.5" />
 				</Button>
 			</div>
-		</button>
+		</div>
 	);
 }
 
