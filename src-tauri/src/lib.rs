@@ -237,7 +237,11 @@ pub fn run() {
                         }
                     }
                 })
-                .build(app)?;
+                .build(app)
+                // On Linux this needs a D-Bus session; run without the icon rather than not at all
+                .inspect_err(|e| log::error!("No tray icon: {e}"))
+                .ok();
+            let has_tray = tray.is_some();
 
             // Handle window close - minimize to tray or close based on setting
             if let Some(window) = app.get_webview_window("main") {
@@ -250,8 +254,8 @@ pub fn run() {
                 let has_minimized_arg = args.iter().any(|arg| arg == "--minimized");
 
                 // Window starts hidden (visible: false in tauri.conf.json)
-                // Only show it if not starting minimized
-                if !start_minimized && !has_minimized_arg {
+                // Only show it if not starting minimized (without a tray it couldn't be reopened)
+                if !has_tray || (!start_minimized && !has_minimized_arg) {
                     let _ = window.show();
                 }
 
@@ -259,7 +263,7 @@ pub fn run() {
                 let app_handle = app.handle().clone();
                 window.on_window_event(move |event| {
                     let db: tauri::State<Database> = app_handle.state();
-                    let minimize_to_tray = db.get_minimize_to_tray().unwrap_or(true);
+                    let minimize_to_tray = has_tray && db.get_minimize_to_tray().unwrap_or(true);
 
                     match event {
                         tauri::WindowEvent::CloseRequested { api, .. } => {
@@ -302,7 +306,9 @@ pub fn run() {
             tauri::async_runtime::spawn(async move {
                 // Set up tray icon with custom icons
                 let tray_manager: tauri::State<TrayManager> = handle.state();
-                tray_manager.set_tray_icon(tray).await;
+                if let Some(tray) = tray {
+                    tray_manager.set_tray_icon(tray).await;
+                }
 
                 // Load tray icons
                 if let Err(e) = tray_manager.load_icons(&handle).await {

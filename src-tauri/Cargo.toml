@@ -74,6 +74,10 @@ specta = "=2.0.0-rc.29"
 tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
 specta-typescript = "0.0.16"
 
+# libappindicator, the default tray on Linux, never reports clicks on the icon
+[target.'cfg(target_os = "linux")'.dependencies]
+tauri = { version = "2", features = ["linux-ksni"] }
+
 # Windows-specific enhanced notifications
 [target.'cfg(windows)'.dependencies]
 # Own toasts (Tag/Group for replace and remove). 0.62 is the copy tauri and
