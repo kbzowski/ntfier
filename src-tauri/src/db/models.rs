@@ -122,6 +122,7 @@ impl NotificationRow {
             click: self.click,
             icon: self.icon,
             emojis: Vec::new(),
+            emoji_tags: Vec::new(),
             sequence_id: self.sequence_id,
         }
         .with_emojis()

@@ -502,6 +502,7 @@ pub mod tests {
             click: None,
             icon: None,
             emojis: vec![],
+            emoji_tags: vec![],
             sequence_id: None,
         }
     }

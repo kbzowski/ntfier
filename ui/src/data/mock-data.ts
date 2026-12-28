@@ -82,6 +82,7 @@ export const mockNotifications: Notification[] = [
 		click: null,
 		icon: null,
 		emojis: [],
+		emojiTags: [],
 		sequenceId: null,
 	},
 	{
@@ -115,6 +116,7 @@ export const mockNotifications: Notification[] = [
 		click: null,
 		icon: null,
 		emojis: [],
+		emojiTags: [],
 		sequenceId: null,
 	},
 	{
@@ -136,6 +138,7 @@ export const mockNotifications: Notification[] = [
 		click: null,
 		icon: null,
 		emojis: [],
+		emojiTags: [],
 		sequenceId: null,
 	},
 	{
@@ -190,6 +193,7 @@ export const mockNotifications: Notification[] = [
 		click: null,
 		icon: null,
 		emojis: [],
+		emojiTags: [],
 		sequenceId: null,
 	},
 	{
@@ -223,6 +227,7 @@ export const mockNotifications: Notification[] = [
 		click: null,
 		icon: null,
 		emojis: [],
+		emojiTags: [],
 		sequenceId: null,
 	},
 	{
@@ -256,6 +261,7 @@ export const mockNotifications: Notification[] = [
 		click: null,
 		icon: null,
 		emojis: [],
+		emojiTags: [],
 		sequenceId: null,
 	},
 	{
@@ -289,6 +295,7 @@ export const mockNotifications: Notification[] = [
 		click: null,
 		icon: null,
 		emojis: [],
+		emojiTags: [],
 		sequenceId: null,
 	},
 	{
@@ -310,6 +317,7 @@ export const mockNotifications: Notification[] = [
 		click: null,
 		icon: null,
 		emojis: [],
+		emojiTags: [],
 		sequenceId: null,
 	},
 	{
@@ -343,6 +351,7 @@ export const mockNotifications: Notification[] = [
 		click: null,
 		icon: null,
 		emojis: [],
+		emojiTags: [],
 		sequenceId: null,
 	},
 	{
@@ -374,6 +383,7 @@ export const mockNotifications: Notification[] = [
 		click: null,
 		icon: null,
 		emojis: [],
+		emojiTags: [],
 		sequenceId: null,
 	},
 	{
@@ -395,6 +405,7 @@ export const mockNotifications: Notification[] = [
 		click: null,
 		icon: null,
 		emojis: [],
+		emojiTags: [],
 		sequenceId: null,
 	},
 	{
@@ -438,6 +449,7 @@ export const mockNotifications: Notification[] = [
 		click: null,
 		icon: null,
 		emojis: [],
+		emojiTags: [],
 		sequenceId: null,
 	},
 	{
@@ -492,6 +504,7 @@ export const mockNotifications: Notification[] = [
 		click: null,
 		icon: null,
 		emojis: [],
+		emojiTags: [],
 		sequenceId: null,
 	},
 ];

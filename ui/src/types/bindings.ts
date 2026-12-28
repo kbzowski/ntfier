@@ -434,6 +434,8 @@ export type Notification_Deserialize = {
 	 *  Computed on read; those tags are left out of `tags`.
 	 */
 	emojis: string[],
+	/**  The shortcodes behind `emojis`, so search finds them by name. */
+	emojiTags: string[],
 	/**  All versions of this message share it. */
 	sequenceId?: string | null,
 };
@@ -475,6 +477,8 @@ export type Notification_Serialize = {
 	 *  Computed on read; those tags are left out of `tags`.
 	 */
 	emojis: string[],
+	/**  The shortcodes behind `emojis`, so search finds them by name. */
+	emojiTags: string[],
 	/**  All versions of this message share it. */
 	sequenceId: string | null,
 };
