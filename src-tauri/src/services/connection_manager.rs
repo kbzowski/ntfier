@@ -13,13 +13,17 @@ use tauri::{AppHandle, Manager};
 use tokio::sync::{mpsc, RwLock};
 use tokio_tungstenite::{
     connect_async,
-    tungstenite::{client::ClientRequestBuilder, http::Uri, Error as WsError, Message},
+    tungstenite::{
+        client::ClientRequestBuilder,
+        http::{header::RETRY_AFTER, HeaderMap, Uri},
+        Error as WsError, Message,
+    },
 };
 use url::Url;
 
 use crate::config::connection::{
     CATCH_UP_TOAST_MAX_AGE_SECS, FORBIDDEN_RETRY_SECS, JITTER_MAX_SECS, READ_TIMEOUT_SECS,
-    RETRY_BACKOFF_SECS,
+    RETRY_AFTER_MAX_SECS, RETRY_BACKOFF_SECS,
 };
 use crate::db::Database;
 use crate::error::AppError;
@@ -55,6 +59,19 @@ fn is_sync_announcement(text: &str) -> bool {
         .and_then(|m| m.message)
         .and_then(|body| serde_json::from_str::<serde_json::Value>(&body).ok())
         .is_some_and(|body| body["event"] == "sync")
+}
+
+/// How long a 429 response asks us to wait (ntfy 2.37+ sends whole seconds), capped.
+/// `None` when the server doesn't say: the usual backoff applies.
+fn retry_after_secs(headers: &HeaderMap) -> Option<u64> {
+    let secs: u64 = headers.get(RETRY_AFTER)?.to_str().ok()?.parse().ok()?;
+    Some(secs.min(RETRY_AFTER_MAX_SECS))
+}
+
+/// Seconds until the next attempt: the backoff step, or longer if the server asked for it.
+fn retry_delay_secs(attempt: usize, requested: Option<u64>) -> u64 {
+    let backoff = RETRY_BACKOFF_SECS[attempt.min(RETRY_BACKOFF_SECS.len() - 1)];
+    requested.map_or(backoff, |secs| secs.max(backoff))
 }
 
 /// Servers that may not be connected to, keyed by canonical URL. Absent means ok.
@@ -424,6 +441,7 @@ impl ConnectionManager {
                         Err(WsError::Http(response)) if response.status() == 429 => {
                             log::error!("Rate limited by {server_url}");
                             report(Some(RATE_LIMITED.to_string()));
+                            delay_secs = retry_after_secs(response.headers());
                         }
                         Err(e) => {
                             log::error!("Failed to connect to {ws_url}: {e}");
@@ -433,9 +451,7 @@ impl ConnectionManager {
                 }
 
                 // Exponential backoff with jitter
-                let delay = delay_secs.unwrap_or_else(|| {
-                    RETRY_BACKOFF_SECS[reconnect_attempt.min(RETRY_BACKOFF_SECS.len() - 1)]
-                });
+                let delay = retry_delay_secs(reconnect_attempt, delay_secs);
                 // ponytail: clock nanos are enough entropy to break up a thundering herd;
                 // this is not a cryptographic path, so it doesn't warrant a rand dependency.
                 let jitter = std::time::SystemTime::now()
@@ -514,6 +530,7 @@ impl ConnectionManager {
                     request = request.with_header("Authorization", auth);
                 }
 
+                let mut delay_secs = None;
                 match connect_async(request).await {
                     Ok((ws_stream, _)) => {
                         attempt = 0;
@@ -555,10 +572,17 @@ impl ConnectionManager {
                         .await;
                         return;
                     }
-                    Err(e) => log::warn!("Can't watch the sync topic of {server_url}: {e}"),
+                    Err(e) => {
+                        log::warn!("Can't watch the sync topic of {server_url}: {e}");
+                        if let WsError::Http(response) = e {
+                            if response.status() == 429 {
+                                delay_secs = retry_after_secs(response.headers());
+                            }
+                        }
+                    }
                 }
 
-                let delay = RETRY_BACKOFF_SECS[attempt.min(RETRY_BACKOFF_SECS.len() - 1)];
+                let delay = retry_delay_secs(attempt, delay_secs);
                 attempt += 1;
                 tokio::select! {
                     () = tokio::time::sleep(Duration::from_secs(delay)) => {}
@@ -1111,6 +1135,25 @@ pub mod tests {
             ConnectionManager::build_ws_url("http://host:8080/ntfy", "a", None).unwrap(),
             "ws://host:8080/ntfy/a/ws?since=all"
         );
+    }
+
+    #[test]
+    fn rate_limited_retry_waits_as_long_as_the_server_asks() {
+        let delay = |attempt, value: Option<&str>| {
+            let mut headers = HeaderMap::new();
+            if let Some(value) = value {
+                headers.insert(RETRY_AFTER, value.parse().unwrap());
+            }
+            retry_delay_secs(attempt, retry_after_secs(&headers))
+        };
+        assert_eq!(delay(0, None), 5);
+        assert_eq!(delay(99, None), 30);
+        assert_eq!(delay(0, Some("53")), 53);
+        // Never sooner than the backoff, never longer than the cap
+        assert_eq!(delay(3, Some("1")), 30);
+        assert_eq!(delay(0, Some("80000")), RETRY_AFTER_MAX_SECS);
+        // The date form isn't used by ntfy
+        assert_eq!(delay(1, Some("Wed, 21 Oct 2026 07:28:00 GMT")), 10);
     }
 
     #[test]
