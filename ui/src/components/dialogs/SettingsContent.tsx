@@ -60,6 +60,8 @@ export interface SettingsContentProps {
 	onNotificationShowImagesChange: (enabled: boolean) => void;
 	notificationSound: boolean;
 	onNotificationSoundChange: (enabled: boolean) => void;
+	connectionAlert: boolean;
+	onConnectionAlertChange: (enabled: boolean) => void;
 	messageLayout: MessageLayout;
 	onMessageLayoutChange: (layout: MessageLayout) => void;
 	compactView: boolean;
@@ -116,6 +118,8 @@ export function SettingsContent({
 	onNotificationShowImagesChange,
 	notificationSound,
 	onNotificationSoundChange,
+	connectionAlert,
+	onConnectionAlertChange,
 	messageLayout,
 	onMessageLayoutChange,
 	compactView,
@@ -248,6 +252,8 @@ export function SettingsContent({
 						onNotificationShowImagesChange={onNotificationShowImagesChange}
 						notificationSound={notificationSound}
 						onNotificationSoundChange={onNotificationSoundChange}
+						connectionAlert={connectionAlert}
+						onConnectionAlertChange={onConnectionAlertChange}
 					/>
 				</TabsContent>
 

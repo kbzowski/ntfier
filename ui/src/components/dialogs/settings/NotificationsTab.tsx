@@ -40,6 +40,8 @@ interface NotificationsTabProps {
 	onNotificationShowImagesChange: (enabled: boolean) => void;
 	notificationSound: boolean;
 	onNotificationSoundChange: (enabled: boolean) => void;
+	connectionAlert: boolean;
+	onConnectionAlertChange: (enabled: boolean) => void;
 }
 
 export function NotificationsTab({
@@ -53,6 +55,8 @@ export function NotificationsTab({
 	onNotificationShowImagesChange,
 	notificationSound,
 	onNotificationSoundChange,
+	connectionAlert,
+	onConnectionAlertChange,
 }: NotificationsTabProps) {
 	const isWindowsEnhanced = notificationMethod === "windows_enhanced";
 
@@ -122,6 +126,14 @@ export function NotificationsTab({
 				onCheckedChange={onNotificationShowImagesChange}
 				label="Show images"
 				description="Load remote images in messages and notifications: markdown images, attachments from other sites and message icons. Off shows them as links."
+			/>
+
+			<SettingCheckbox
+				id="connection-alert"
+				checked={connectionAlert}
+				onCheckedChange={onConnectionAlertChange}
+				label="Warn when a server is unreachable"
+				description="Show one notification when a server has had no connection for about 15 minutes. Not while this computer is offline."
 			/>
 
 			{isWindowsEnhanced && (
