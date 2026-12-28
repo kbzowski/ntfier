@@ -758,6 +758,12 @@ impl ConnectionManager {
             log::debug!("Notification {ntfy_id} already stored, skipping");
             return Ok(());
         }
+        // Arrived after a newer version or after its own delete or clear
+        let Some(stored) = db.get_notification(&notification.id)? else {
+            log::debug!("Notification {ntfy_id} arrived late, stored hidden");
+            return Ok(());
+        };
+        notification.read = stored.read;
         // Stored with all tags; the UI and toast get emoji tags as emoji
         let notification = notification.with_emojis();
 
@@ -789,7 +795,7 @@ impl ConnectionManager {
             tray_manager.refresh_from_db(app_handle).await;
         }
 
-        if !is_muted && !ignored && Self::should_toast(msg_time, opened_at) {
+        if !notification.read && !ignored && Self::should_toast(msg_time, opened_at) {
             let handle = app_handle.clone();
             tokio::spawn(async move {
                 Self::show_notification(&handle, &notification).await;
