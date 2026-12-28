@@ -1,5 +1,7 @@
 packages:
   - "ui"
 
-onlyBuiltDependencies:
-  - esbuild
+allowBuilds:
+  esbuild: true
+  # The prepare script already runs `lefthook install`
+  "@evilmartians/lefthook": false
