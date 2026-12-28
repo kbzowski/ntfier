@@ -6,6 +6,8 @@
 #[test]
 #[allow(clippy::expect_used)]
 fn reqwest_client_builds_after_ring_provider_install() {
+    // ring is deprecated for lacking post-quantum key exchange; aws-lc-rs would need cmake and NASM.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     reqwest::Client::builder()

@@ -15,14 +15,12 @@ pub fn refresh_tray(app_handle: AppHandle) {
 
 /// Opens a message's `click` URL (web and mail links only, like toasts and view actions).
 #[tauri::command]
-#[specta::specta]
 pub fn open_url(url: String) -> Result<(), AppError> {
     crate::services::url_opener::open_url(&url)
 }
 
 /// Runs an action button of a message (view, http or copy).
 #[tauri::command]
-#[specta::specta]
 pub async fn run_action(
     app_handle: AppHandle,
     notification_id: String,
@@ -32,7 +30,6 @@ pub async fn run_action(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn get_notifications(
     db: State<'_, Database>,
     subscription_id: String,
@@ -41,7 +38,6 @@ pub fn get_notifications(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn mark_as_read(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -53,7 +49,6 @@ pub fn mark_as_read(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn mark_all_as_read(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -65,7 +60,6 @@ pub fn mark_all_as_read(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn delete_notification(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -113,7 +107,6 @@ pub async fn delete_notification(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_notification_favorite(
     db: State<'_, Database>,
     id: String,
@@ -123,13 +116,11 @@ pub fn set_notification_favorite(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn get_favorite_notifications(db: State<'_, Database>) -> Result<Vec<Notification>, AppError> {
     db.get_favorite_notifications()
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_notification_expanded(
     db: State<'_, Database>,
     id: String,
@@ -139,13 +130,11 @@ pub fn set_notification_expanded(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn get_unread_count(db: State<'_, Database>, subscription_id: String) -> Result<i32, AppError> {
     db.get_unread_count(&subscription_id)
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn get_total_unread_count(db: State<'_, Database>) -> Result<i32, AppError> {
     db.get_total_unread_count()
 }

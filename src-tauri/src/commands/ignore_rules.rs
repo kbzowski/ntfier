@@ -8,13 +8,11 @@ use crate::models::IgnoreRule;
 use tauri_specta::Event as _;
 
 #[tauri::command]
-#[specta::specta]
 pub fn get_ignore_rules(db: State<'_, Database>) -> Result<Vec<IgnoreRule>, AppError> {
     db.get_ignore_rules()
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn add_ignore_rule(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -28,7 +26,6 @@ pub fn add_ignore_rule(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn delete_ignore_rule(
     app_handle: AppHandle,
     db: State<'_, Database>,

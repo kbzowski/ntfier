@@ -129,6 +129,8 @@ pub fn run() {
     // reqwest's `rustls-no-provider` panics on Client build unless a provider is already
     // installed, and tauri-plugin-updater's reqwest makes the same demand. Err only means
     // a provider is already installed, which is equally fine.
+    // ring is deprecated for lacking post-quantum key exchange; aws-lc-rs would need cmake and NASM.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     // Export TypeScript bindings in debug mode
@@ -155,7 +157,7 @@ pub fn run() {
         .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
-            specta.mount_events(app);
+            specta.mount_events(app)?;
 
             // Initialize database
             let app_data_dir = app.path().app_data_dir()?;
@@ -284,7 +286,7 @@ pub fn run() {
             // Hourly housekeeping, first run at startup: old cached images and retention
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                let mut hourly = tokio::time::interval(std::time::Duration::from_secs(60 * 60));
+                let mut hourly = tokio::time::interval(std::time::Duration::from_hours(1));
                 loop {
                     hourly.tick().await;
                     services::image_cache::cleanup_old_images(24 * 60 * 60).await;

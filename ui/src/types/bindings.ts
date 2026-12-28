@@ -16,9 +16,9 @@ export const commands = {
 	markAllAsRead: (subscriptionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("mark_all_as_read", { subscriptionId }, options),
 	deleteNotification: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_notification", { id }, options),
 	setNotificationExpanded: (id: string, expanded: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_notification_expanded", { id, expanded }, options),
-	/**  Runs an action button of a message (view, http or copy). */
+	/** Runs an action button of a message (view, http or copy). */
 	runAction: (notificationId: string, actionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("run_action", { notificationId, actionId }, options),
-	/**  Opens a message's `click` URL (web and mail links only, like toasts and view actions). */
+	/** Opens a message's `click` URL (web and mail links only, like toasts and view actions). */
 	openUrl: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_url", { url }, options),
 	getUnreadCount: (subscriptionId: string, options?: InvokeOptions) => __TAURI_INVOKE<number>("get_unread_count", { subscriptionId }, options),
 	getTotalUnreadCount: (options?: InvokeOptions) => __TAURI_INVOKE<number>("get_total_unread_count", undefined, options),
@@ -27,9 +27,9 @@ export const commands = {
 	deleteIgnoreRule: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_ignore_rule", { id }, options),
 	getSettings: (options?: InvokeOptions) => __TAURI_INVOKE<AppSettings_Serialize>("get_settings", undefined, options),
 	addServer: (server: ServerConfig_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<SavedServer_Serialize>("add_server", { server }, options),
-	/**  Changes a server's login in place and reconnects its subscriptions with it. */
+	/** Changes a server's login in place and reconnects its subscriptions with it. */
 	updateServer: (server: ServerConfig_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<SavedServer_Serialize>("update_server", { server }, options),
-	/**  Servers that are blocked from connecting (the `server:status` events so far). */
+	/** Servers that are blocked from connecting (the `server:status` events so far). */
 	getServerStatuses: (options?: InvokeOptions) => __TAURI_INVOKE<ServerStatusEntry[]>("get_server_statuses", undefined, options),
 	removeServer: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_server", { url }, options),
 	setDefaultServer: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_default_server", { url }, options),
@@ -43,45 +43,45 @@ export const commands = {
 	setCompactView: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_compact_view", { enabled }, options),
 	setExpandNewMessages: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_expand_new_messages", { enabled }, options),
 	setDeleteLocalOnly: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_delete_local_only", { enabled }, options),
-	/**  Sets the retention age limit (`None` = off) and applies retention right away. */
+	/** Sets the retention age limit (`None` = off) and applies retention right away. */
 	setRetentionMaxAgeDays: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_retention_max_age_days", { days }, options),
-	/**  Sets the retention count limit per subscription (`None` = off) and applies retention right away. */
+	/** Sets the retention count limit per subscription (`None` = off) and applies retention right away. */
 	setRetentionMaxPerSubscription: (max: number | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_retention_max_per_subscription", { max }, options),
 	setFavoritesEnabled: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_favorites_enabled", { enabled }, options),
 	setNotificationFavorite: (id: string, favorite: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_notification_favorite", { id, favorite }, options),
 	getFavoriteNotifications: (options?: InvokeOptions) => __TAURI_INVOKE<Notification_Serialize[]>("get_favorite_notifications", undefined, options),
 	/**
-	 *  Manual sync for one server: account sync, then a poll of each of its subscriptions.
-	 *  Returns the server's subscriptions afterwards.
+	 * Manual sync for one server: account sync, then a poll of each of its subscriptions.
+	 * Returns the server's subscriptions afterwards.
 	 */
 	syncSubscriptions: (serverUrl: string, options?: InvokeOptions) => __TAURI_INVOKE<Subscription_Serialize[]>("sync_subscriptions", { serverUrl }, options),
 	/**
-	 *  Check for available updates.
+	 * Check for available updates.
 	 * 
-	 *  Returns update information if an update is available, null otherwise.
+	 * Returns update information if an update is available, null otherwise.
 	 */
 	checkForUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateInfo_Serialize | null>("check_for_update", undefined, options),
 	/**
-	 *  Get the result of the latest update check (startup or `check_for_update`).
+	 * Get the result of the latest update check (startup or `check_for_update`).
 	 * 
-	 *  Returns null if no check has run yet or the latest found no update.
+	 * Returns null if no check has run yet or the latest found no update.
 	 */
 	getLastUpdateCheck: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateInfo_Serialize | null>("get_last_update_check", undefined, options),
 	/**
-	 *  Download and install an available update.
+	 * Download and install an available update.
 	 * 
-	 *  This will download the update and may restart the application.
+	 * This will download the update and may restart the application.
 	 */
 	installUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<null>("install_update", undefined, options),
-	/**  Get the current application version. */
+	/** Get the current application version. */
 	getAppVersion: (options?: InvokeOptions) => __TAURI_INVOKE<string>("get_app_version", undefined, options),
 	/**
-	 *  Get the application version for display purposes.
+	 * Get the application version for display purposes.
 	 * 
-	 *  Returns "dev" in debug builds, "vX.Y.Z" in release builds.
+	 * Returns "dev" in debug builds, "vX.Y.Z" in release builds.
 	 */
 	getAppVersionDisplay: (options?: InvokeOptions) => __TAURI_INVOKE<string>("get_app_version_display", undefined, options),
-	/**  Opens the settings window, or raises it if it's already open. */
+	/** Opens the settings window, or raises it if it's already open. */
 	openSettingsWindow: (editServerUrl: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_settings_window", { editServerUrl }, options),
 };
 
@@ -100,6 +100,42 @@ export const events = {
 	subscriptionsSynced: makeEvent<SubscriptionsSynced, SubscriptionsSynced>("subscriptions:synced"),
 	updateAvailable: makeEvent<UpdateAvailable_Serialize, UpdateAvailable_Deserialize>("update:available"),
 	windowShown: makeEvent<WindowShown, WindowShown>("window:shown"),
+};
+
+/** Built-in Tauri events */
+export const tauriEvents = {
+	/** A window was resized. Payload: the new inner size, in physical pixels. */
+	windowResized: makeEvent<{ width: number; height: number }>("tauri://resize"),
+	/** A window moved. Payload: the new outer position, in physical pixels. */
+	windowMoved: makeEvent<{ x: number; y: number }>("tauri://move"),
+	/** The user requested that a window close. */
+	windowCloseRequested: makeEvent<null>("tauri://close-requested"),
+	/** A window was destroyed. */
+	windowDestroyed: makeEvent<null>("tauri://destroyed"),
+	/** A window gained focus. */
+	windowFocus: makeEvent<null>("tauri://focus"),
+	/** A window lost focus. */
+	windowBlur: makeEvent<null>("tauri://blur"),
+	/** The scale factor of the monitor a window is on changed. Payload: the new scale factor and inner size, in physical pixels. */
+	windowScaleFactorChanged: makeEvent<{ scaleFactor: number; size: { width: number; height: number } }>("tauri://scale-change"),
+	/** The system or window theme changed. */
+	windowThemeChanged: makeEvent<"light" | "dark">("tauri://theme-changed"),
+	/** A window was created. */
+	windowCreated: makeEvent<{ label: string }>("tauri://window-created"),
+	/** A window's event loop was suspended. Mobile only. */
+	windowSuspended: makeEvent<null>("tauri://suspended"),
+	/** A window's event loop was resumed. Mobile only. */
+	windowResumed: makeEvent<null>("tauri://resumed"),
+	/** A webview was created. */
+	webviewCreated: makeEvent<{ label: string }>("tauri://webview-created"),
+	/** The user dragged files onto a window. Payload: the dragged paths and the pointer position. */
+	dragEnter: makeEvent<{ paths: string[]; position: { x: number; y: number } }>("tauri://drag-enter"),
+	/** The user is moving dragged files over a window. Payload: the pointer position. */
+	dragOver: makeEvent<{ position: { x: number; y: number } }>("tauri://drag-over"),
+	/** The user dropped files onto a window. Payload: the dropped paths and the pointer position. */
+	dragDrop: makeEvent<{ paths: string[]; position: { x: number; y: number } }>("tauri://drag-drop"),
+	/** The drag operation left a window or was cancelled. */
+	dragLeave: makeEvent<null>("tauri://drag-leave"),
 };
 
 /* Types */

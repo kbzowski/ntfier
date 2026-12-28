@@ -17,12 +17,7 @@ import { SettingCheckbox } from "@/components/ui/setting-checkbox";
 import { isTauri, type UpdateInfo, updateApi } from "@/lib/tauri";
 
 type UpdateStatus =
-	| "idle"
-	| "checking"
-	| "available"
-	| "up-to-date"
-	| "installing"
-	| "error";
+	"idle" | "checking" | "available" | "up-to-date" | "installing" | "error";
 
 interface UpdateSectionProps {
 	updateInfo: UpdateInfo | null;

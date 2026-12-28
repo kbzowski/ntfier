@@ -44,7 +44,6 @@ pub fn show_settings_window(app: &AppHandle, edit_server_url: Option<&str>) -> t
 
 /// Opens the settings window, or raises it if it's already open.
 #[tauri::command]
-#[specta::specta]
 pub async fn open_settings_window(
     app: AppHandle,
     edit_server_url: Option<String>,

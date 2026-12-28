@@ -9,7 +9,6 @@ use crate::services::{UpdateInfo, UpdateService};
 ///
 /// Returns update information if an update is available, null otherwise.
 #[tauri::command]
-#[specta::specta]
 pub async fn check_for_update(handle: AppHandle) -> Result<Option<UpdateInfo>, AppError> {
     UpdateService::check_for_update(&handle).await
 }
@@ -18,7 +17,6 @@ pub async fn check_for_update(handle: AppHandle) -> Result<Option<UpdateInfo>, A
 ///
 /// Returns null if no check has run yet or the latest found no update.
 #[tauri::command]
-#[specta::specta]
 pub fn get_last_update_check(handle: AppHandle) -> Option<UpdateInfo> {
     UpdateService::last_check(&handle)
 }
@@ -27,14 +25,12 @@ pub fn get_last_update_check(handle: AppHandle) -> Option<UpdateInfo> {
 ///
 /// This will download the update and may restart the application.
 #[tauri::command]
-#[specta::specta]
 pub async fn install_update(handle: AppHandle) -> Result<(), AppError> {
     UpdateService::install_update(&handle).await
 }
 
 /// Get the current application version.
 #[tauri::command]
-#[specta::specta]
 pub fn get_app_version(handle: AppHandle) -> String {
     UpdateService::get_app_version(&handle)
 }
@@ -43,7 +39,6 @@ pub fn get_app_version(handle: AppHandle) -> String {
 ///
 /// Returns "dev" in debug builds, "vX.Y.Z" in release builds.
 #[tauri::command]
-#[specta::specta]
 pub fn get_app_version_display(handle: AppHandle) -> String {
     if cfg!(debug_assertions) {
         "dev".to_string()

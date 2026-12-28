@@ -8,13 +8,11 @@ use crate::models::{canonical_url, CreateSubscription, Subscription};
 use crate::services::{ConnectionManager, NtfyClient};
 
 #[tauri::command]
-#[specta::specta]
 pub fn get_subscriptions(db: State<'_, Database>) -> Result<Vec<Subscription>, AppError> {
     db.get_all_subscriptions()
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn add_subscription(
     db: State<'_, Database>,
     conn_manager: State<'_, ConnectionManager>,
@@ -56,7 +54,6 @@ pub async fn add_subscription(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_subscription(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -87,7 +84,6 @@ pub async fn remove_subscription(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn toggle_mute(
     app_handle: AppHandle,
     db: State<'_, Database>,

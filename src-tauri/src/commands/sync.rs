@@ -8,7 +8,6 @@ use crate::services::{NtfyClient, SyncService};
 /// Manual sync for one server: account sync, then a poll of each of its subscriptions.
 /// Returns the server's subscriptions afterwards.
 #[tauri::command]
-#[specta::specta]
 pub async fn sync_subscriptions(
     app_handle: AppHandle,
     db: State<'_, Database>,

@@ -37,7 +37,6 @@ fn save_flag(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn get_settings(db: State<'_, Database>) -> Result<AppSettings, AppError> {
     db.get_settings()
 }
@@ -75,7 +74,6 @@ async fn check_credential(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn add_server(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -93,7 +91,6 @@ pub async fn add_server(
 
 /// Changes a server's login in place and reconnects its subscriptions with it.
 #[tauri::command]
-#[specta::specta]
 pub async fn update_server(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -118,7 +115,6 @@ pub async fn update_server(
 
 /// Servers that are blocked from connecting (the `server:status` events so far).
 #[tauri::command]
-#[specta::specta]
 pub async fn get_server_statuses(
     conn_manager: State<'_, ConnectionManager>,
 ) -> Result<Vec<ServerStatusEntry>, AppError> {
@@ -126,7 +122,6 @@ pub async fn get_server_statuses(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_server(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -141,7 +136,6 @@ pub async fn remove_server(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_default_server(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -151,7 +145,6 @@ pub fn set_default_server(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_minimize_to_tray(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -161,7 +154,6 @@ pub fn set_minimize_to_tray(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_start_minimized(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -171,7 +163,6 @@ pub fn set_start_minimized(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_notification_method(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -188,7 +179,6 @@ pub fn set_notification_method(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_notification_force_display(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -198,7 +188,6 @@ pub fn set_notification_force_display(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_notification_show_actions(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -208,7 +197,6 @@ pub fn set_notification_show_actions(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_notification_show_images(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -218,7 +206,6 @@ pub fn set_notification_show_images(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_notification_sound(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -228,7 +215,6 @@ pub fn set_notification_sound(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_compact_view(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -238,7 +224,6 @@ pub fn set_compact_view(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_expand_new_messages(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -248,7 +233,6 @@ pub fn set_expand_new_messages(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_delete_local_only(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -259,7 +243,6 @@ pub fn set_delete_local_only(
 
 /// Sets the retention age limit (`None` = off) and applies retention right away.
 #[tauri::command]
-#[specta::specta]
 pub fn set_retention_max_age_days(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -270,7 +253,6 @@ pub fn set_retention_max_age_days(
 
 /// Sets the retention count limit per subscription (`None` = off) and applies retention right away.
 #[tauri::command]
-#[specta::specta]
 pub fn set_retention_max_per_subscription(
     app_handle: AppHandle,
     db: State<'_, Database>,
@@ -321,7 +303,6 @@ pub fn run_retention(app_handle: &AppHandle) -> Result<(), AppError> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub fn set_favorites_enabled(
     app_handle: AppHandle,
     db: State<'_, Database>,
