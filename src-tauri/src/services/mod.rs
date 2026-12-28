@@ -3,6 +3,7 @@ mod connection_manager;
 pub mod credential_manager;
 pub mod image_cache;
 pub mod ntfy_client;
+pub mod read_sync;
 mod sync_service;
 #[cfg(test)]
 pub mod test_server;

@@ -100,6 +100,8 @@ function SettingsWindow() {
 				onExpandNewMessagesChange={s.setExpandNewMessages}
 				deleteLocalOnly={settings.deleteLocalOnly ?? true}
 				onDeleteLocalOnlyChange={s.setDeleteLocalOnly}
+				syncRead={settings.syncRead ?? false}
+				onSyncReadChange={s.setSyncRead}
 				retentionMaxAgeDays={settings.retentionMaxAgeDays ?? null}
 				onRetentionMaxAgeDaysChange={s.setRetentionMaxAgeDays}
 				retentionMaxPerSubscription={

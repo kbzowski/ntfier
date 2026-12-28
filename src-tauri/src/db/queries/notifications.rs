@@ -222,36 +222,91 @@ impl Database {
     }
 
     /// Applies a server `message_clear`: marks the sequence's versions up to `time` (ms) read.
+    /// Returns whether any was unread.
     pub fn clear_sequence(
         &self,
         subscription_id: &str,
         sequence_id: &str,
         time: i64,
-    ) -> Result<(), AppError> {
+    ) -> Result<bool, AppError> {
         let mut conn = self.conn()?;
 
         record_sequence_event(&mut conn, subscription_id, sequence_id, "clear", time)?;
-        diesel::update(
+        let changed = diesel::update(
             notifications::table
                 .filter(notifications::subscription_id.eq(subscription_id))
                 .filter(notifications::sequence_id.eq(sequence_id))
-                .filter(notifications::timestamp.le(time)),
+                .filter(notifications::timestamp.le(time))
+                .filter(notifications::read.eq(0)),
         )
         .set(notifications::read.eq(1))
         .execute(&mut *conn)?;
 
-        Ok(())
+        Ok(changed > 0)
     }
 
-    /// Marks a notification as read.
-    pub fn mark_notification_read(&self, id: &str) -> Result<(), AppError> {
+    /// Marks a notification as read. Returns whether it was unread.
+    pub fn mark_notification_read(&self, id: &str) -> Result<bool, AppError> {
         let mut conn = self.conn()?;
 
-        diesel::update(notifications::table.filter(notifications::id.eq(id)))
-            .set(notifications::read.eq(1))
-            .execute(&mut *conn)?;
+        let changed = diesel::update(
+            notifications::table
+                .filter(notifications::id.eq(id))
+                .filter(notifications::read.eq(0)),
+        )
+        .set(notifications::read.eq(1))
+        .execute(&mut *conn)?;
 
-        Ok(())
+        Ok(changed > 0)
+    }
+
+    /// The newest unread messages of these subscriptions, at most `limit` in total, as
+    /// (subscription id, sequence id). Leaves out ignored ones, like the unread count.
+    pub fn get_unread_sequences(
+        &self,
+        subscription_ids: &[String],
+        limit: usize,
+    ) -> Result<Vec<(String, String)>, AppError> {
+        let rules = self.get_ignore_rules()?;
+        let mut conn = self.conn()?;
+
+        let rows: Vec<(String, Option<String>, Option<String>)> = notifications::table
+            .filter(notifications::subscription_id.eq_any(subscription_ids))
+            .filter(notifications::read.eq(0))
+            .filter(notifications::deleted.eq(0))
+            .filter(notifications::superseded.eq(0))
+            .order(notifications::timestamp.desc())
+            .select((
+                notifications::subscription_id,
+                notifications::sequence_id,
+                notifications::title,
+            ))
+            .load(&mut *conn)?;
+
+        Ok(rows
+            .into_iter()
+            .filter(|(sub, _, title)| !is_ignored(title.as_deref().unwrap_or(""), sub, &rules))
+            .filter_map(|(sub, sequence, _)| Some((sub, sequence?)))
+            .take(limit)
+            .collect())
+    }
+
+    /// Whether the visible version of a sequence is unread.
+    pub fn is_sequence_unread(
+        &self,
+        subscription_id: &str,
+        sequence_id: &str,
+    ) -> Result<bool, AppError> {
+        let mut conn = self.conn()?;
+        Ok(diesel::select(diesel::dsl::exists(
+            notifications::table
+                .filter(notifications::subscription_id.eq(subscription_id))
+                .filter(notifications::sequence_id.eq(sequence_id))
+                .filter(notifications::read.eq(0))
+                .filter(notifications::deleted.eq(0))
+                .filter(notifications::superseded.eq(0)),
+        ))
+        .get_result(&mut *conn)?)
     }
 
     /// Marks all notifications in a subscription as read.
@@ -628,6 +683,41 @@ pub mod tests {
             .unwrap();
         assert!(db.get_notification(&old_update.id).unwrap().is_none());
         assert!(!db.get_notification(&new_update.id).unwrap().unwrap().read);
+    }
+
+    #[test]
+    fn unread_sequences_are_the_newest_visible_ones() {
+        let (db, sub) = db_with_sub();
+        for (time, id, seq) in [(1, "a", "a"), (2, "b", "b"), (3, "c", "c"), (4, "b2", "b")] {
+            db.insert_notification_with_ntfy_id(&notification(&sub, time), id, seq)
+                .unwrap();
+        }
+        // Newer than the rest, but ignored
+        let mut noise = notification(&sub, 5);
+        noise.title = "Heartbeat".to_string();
+        db.insert_notification_with_ntfy_id(&noise, "n", "n")
+            .unwrap();
+        db.add_ignore_rule("Heartbeat", None).unwrap();
+
+        let unread = |limit| -> Vec<String> {
+            db.get_unread_sequences(std::slice::from_ref(&sub), limit)
+                .unwrap()
+                .into_iter()
+                .map(|(_, sequence)| sequence)
+                .collect()
+        };
+        assert_eq!(unread(2), ["b", "c"]);
+
+        // Clearing it again (our own clear coming back) changes nothing
+        assert!(db.clear_sequence(&sub, "b", 9000).unwrap());
+        assert!(!db.clear_sequence(&sub, "b", 9000).unwrap());
+        assert_eq!(unread(9), ["c", "a"]);
+
+        // A newer version makes a read sequence unread again
+        assert!(!db.is_sequence_unread(&sub, "b").unwrap());
+        db.insert_notification_with_ntfy_id(&notification(&sub, 10), "b3", "b")
+            .unwrap();
+        assert!(db.is_sequence_unread(&sub, "b").unwrap());
     }
 
     #[test]

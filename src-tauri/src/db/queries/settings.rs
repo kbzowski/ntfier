@@ -82,6 +82,11 @@ impl Database {
         self.get_setting_bool("delete_local_only", true)
     }
 
+    /// Gets the `sync_read` setting.
+    pub fn get_sync_read(&self) -> Result<bool, AppError> {
+        self.get_setting_bool("sync_read", false)
+    }
+
     /// Gets the retention age limit in days; `None` means off.
     pub fn get_retention_max_age_days(&self) -> Result<Option<u32>, AppError> {
         self.get_setting_limit("retention_max_age_days")
@@ -117,6 +122,7 @@ impl Database {
 
         // Deletion settings
         let delete_local_only = self.get_setting_bool("delete_local_only", true)?;
+        let sync_read = self.get_sync_read()?;
         let retention_max_age_days = self.get_retention_max_age_days()?;
         let retention_max_per_subscription = self.get_retention_max_per_subscription()?;
 
@@ -140,6 +146,7 @@ impl Database {
             compact_view,
             expand_new_messages,
             delete_local_only,
+            sync_read,
             retention_max_age_days,
             retention_max_per_subscription,
             favorites_enabled,

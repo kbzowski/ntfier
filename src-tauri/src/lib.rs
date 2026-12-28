@@ -79,6 +79,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         commands::set_compact_view,
         commands::set_expand_new_messages,
         commands::set_delete_local_only,
+        commands::set_sync_read,
         commands::set_retention_max_age_days,
         commands::set_retention_max_per_subscription,
         commands::set_favorites_enabled,

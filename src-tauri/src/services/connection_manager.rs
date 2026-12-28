@@ -701,19 +701,23 @@ impl ConnectionManager {
 
         let applied = match msg.event.as_str() {
             "message" => None,
-            "message_delete" => {
-                Some(db.delete_sequence(subscription_id, msg.sequence_id(), msg.time * 1000))
-            }
+            "message_delete" => Some(
+                db.delete_sequence(subscription_id, msg.sequence_id(), msg.time * 1000)
+                    .map(|()| true),
+            ),
             "message_clear" => {
                 Some(db.clear_sequence(subscription_id, msg.sequence_id(), msg.time * 1000))
             }
             _ => return Ok(()),
         };
         if let Some(result) = applied {
-            result?;
+            let changed = result?;
             Self::remove_toast(app_handle, subscription_id, msg.sequence_id());
             let _ = db.advance_message_cursor(subscription_id, msg.time);
-            Self::subscription_changed(app_handle, subscription_id).await;
+            // Our own clears come back too, once per message: nothing left to reload
+            if changed {
+                Self::subscription_changed(app_handle, subscription_id).await;
+            }
             return Ok(());
         }
 
