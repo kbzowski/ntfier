@@ -1,4 +1,6 @@
-use reqwest::{Client, Method, RequestBuilder, Response, StatusCode};
+use reqwest::header::HeaderMap;
+use reqwest::redirect::Policy;
+use reqwest::{Client, ClientBuilder, Method, RequestBuilder, Response, StatusCode, Url};
 use serde::Deserialize;
 use std::time::Duration;
 
@@ -96,13 +98,44 @@ pub fn classify_probe(status: StatusCode, body: &str) -> Result<VersionCheck, Ap
     }
 }
 
+/// Starts a client that sends a server's custom headers with every request. They can hold
+/// secrets and reqwest would repeat them after a redirect (a proxy's login page is often on
+/// another host), so with headers set only redirects within the server are followed.
+pub fn client_builder(headers: HeaderMap) -> ClientBuilder {
+    if headers.is_empty() {
+        return Client::builder();
+    }
+    Client::builder()
+        .default_headers(headers)
+        .redirect(Policy::custom(|attempt| {
+            let previous = attempt.previous();
+            if previous.len() > 10 {
+                attempt.error("too many redirects")
+            } else if previous
+                .first()
+                .is_some_and(|first| is_same_server(first, attempt.url()))
+            {
+                attempt.follow()
+            } else {
+                attempt.stop()
+            }
+        }))
+}
+
+/// Same origin, or the same host upgraded from http to https.
+fn is_same_server(from: &Url, to: &Url) -> bool {
+    from.origin() == to.origin()
+        || (from.scheme() == "http" && to.scheme() == "https" && from.host() == to.host())
+}
+
 pub struct NtfyClient {
     client: Client,
 }
 
 impl NtfyClient {
-    pub fn new() -> Result<Self, AppError> {
-        let client = Client::builder()
+    /// `headers` are the server's custom headers, so a client only talks to that server.
+    pub fn new(headers: HeaderMap) -> Result<Self, AppError> {
+        let client = client_builder(headers)
             .connect_timeout(CONNECT_TIMEOUT)
             .timeout(TOTAL_TIMEOUT)
             .build()
@@ -346,6 +379,7 @@ mod tests {
             password: password.map(str::to_string),
             token: token.map(str::to_string),
             is_default: false,
+            headers: vec![],
         }
     }
 
@@ -354,7 +388,7 @@ mod tests {
         let Some(url) = test_server::url() else {
             return;
         };
-        let client = NtfyClient::new().unwrap();
+        let client = NtfyClient::new(HeaderMap::new()).unwrap();
 
         for config in [
             server(Some(test_server::USER), Some(test_server::PASS), None),
@@ -377,6 +411,48 @@ mod tests {
 
         let anonymous = client.get_account(&url, None).await.unwrap();
         assert!(!anonymous.is_signed_in());
+    }
+
+    /// Answers one HTTP request with `response` and returns what was asked.
+    async fn serve_once(listener: tokio::net::TcpListener, response: String) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (mut socket, _) = listener.accept().await.unwrap();
+        let mut request = vec![0; 4096];
+        let n = socket.read(&mut request).await.unwrap();
+        socket.write_all(response.as_bytes()).await.unwrap();
+        String::from_utf8_lossy(&request[..n]).to_lowercase()
+    }
+
+    #[tokio::test]
+    async fn custom_headers_are_sent_but_not_to_a_redirect_elsewhere() {
+        test_server::install_tls_provider();
+        let server = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let other = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", server.local_addr().unwrap());
+        let redirect = format!(
+            "HTTP/1.1 302 Found\r\nLocation: http://{}/login\r\nContent-Length: 0\r\n\r\n",
+            other.local_addr().unwrap()
+        );
+        let mut headers = HeaderMap::new();
+        headers.insert("x-proxy-secret", "hunter2".parse().unwrap());
+        let client = NtfyClient::new(headers).unwrap();
+
+        let (request, result) =
+            tokio::join!(serve_once(server, redirect), client.get_account(&url, None));
+        assert!(request.contains("x-proxy-secret: hunter2"), "{request}");
+        assert!(result.is_err());
+        let contacted = tokio::time::timeout(Duration::from_millis(200), other.accept()).await;
+        assert!(contacted.is_err(), "followed the redirect");
+    }
+
+    #[test]
+    fn redirects_stay_on_the_server() {
+        let same = |a: &str, b: &str| is_same_server(&a.parse().unwrap(), &b.parse().unwrap());
+        assert!(same("https://a.io/x", "https://a.io/y"));
+        assert!(same("http://a.io/x", "https://a.io/x"));
+        assert!(!same("https://a.io/x", "http://a.io/x"));
+        assert!(!same("https://a.io/x", "https://login.a.io/x"));
+        assert!(!same("https://a.io/x", "https://a.io:8443/x"));
     }
 
     #[test]
@@ -419,7 +495,7 @@ mod tests {
         let (Some(new), Some(old)) = (test_server::url(), test_server::old_url()) else {
             return;
         };
-        let client = NtfyClient::new().unwrap();
+        let client = NtfyClient::new(HeaderMap::new()).unwrap();
         let auth = server(Some(test_server::USER), Some(test_server::PASS), None).auth_header();
 
         assert_eq!(
@@ -444,7 +520,7 @@ mod tests {
         let Some(url) = test_server::url() else {
             return;
         };
-        let client = NtfyClient::new().unwrap();
+        let client = NtfyClient::new(HeaderMap::new()).unwrap();
         let auth = server(None, None, Some(test_server::TOKEN))
             .auth_header()
             .unwrap();
@@ -474,7 +550,7 @@ mod tests {
         let Some(url) = test_server::url() else {
             return;
         };
-        let client = NtfyClient::new().unwrap();
+        let client = NtfyClient::new(HeaderMap::new()).unwrap();
         let auth = server(None, None, Some(test_server::TOKEN)).auth_header();
         client
             .check_topic_access(&url, "readable", auth.as_deref())
@@ -493,7 +569,7 @@ mod tests {
             return;
         };
         let config = server(Some(test_server::USER), Some(test_server::PASS), None);
-        let err = NtfyClient::new()
+        let err = NtfyClient::new(HeaderMap::new())
             .unwrap()
             .get_messages(
                 &url,

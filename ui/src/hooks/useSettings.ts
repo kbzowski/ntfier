@@ -308,7 +308,7 @@ export function useSettings(callbacks: SettingsCallbacks = {}): SettingsState {
 			if (!isTauri()) return;
 			const saved = await settingsApi.updateServer(server);
 			if (saved.warning) toast.warning(saved.warning);
-			else toast.success("Login updated");
+			else toast.success("Server updated");
 		},
 		[],
 	);

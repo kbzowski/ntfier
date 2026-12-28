@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { open } from "@tauri-apps/plugin-shell";
 import { Download, Image as ImageIcon } from "lucide-react";
 import { useCallback } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useAttachmentImage } from "@/hooks/useAttachmentImage";
+import { downloadAttachment } from "@/lib/downloadAttachment";
 import { classifyError } from "@/lib/error-classification";
-import { isTauri } from "@/lib/tauri";
 import { formatFileSize } from "@/lib/utils";
 
 interface ImagePreviewSearch {
@@ -37,15 +37,12 @@ export const Route = createFileRoute("/image-preview")({
 
 function ImagePreview() {
 	const { url, name, size } = Route.useSearch();
+	const image = useAttachmentImage(url);
 
 	const handleDownload = useCallback(async () => {
 		if (!url) return;
 		try {
-			if (isTauri()) {
-				await open(url);
-			} else {
-				window.open(url, "_blank", "noopener,noreferrer");
-			}
+			await downloadAttachment(url, name);
 		} catch (err) {
 			const classified = classifyError(err);
 			toast.error(classified.userMessage, {
@@ -60,7 +57,7 @@ function ImagePreview() {
 			});
 			console.error("[Download image error]", err);
 		}
-	}, [url]);
+	}, [url, name]);
 
 	if (!url) {
 		return (
@@ -80,7 +77,8 @@ function ImagePreview() {
 		>
 			<div className="flex-1 flex items-center justify-center min-h-0 p-4">
 				<img
-					src={url}
+					src={image.src}
+					onError={image.onError}
 					alt={name}
 					className="max-w-full max-h-[calc(100vh-3.5rem)] object-contain"
 					draggable={false}

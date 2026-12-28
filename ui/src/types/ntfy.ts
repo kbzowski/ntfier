@@ -5,6 +5,7 @@ export type {
 	AppSettings_Serialize as AppSettings,
 	Attachment_Serialize as Attachment,
 	CreateSubscription_Deserialize as CreateSubscription,
+	HttpHeader,
 	IgnoreRule_Serialize as IgnoreRule,
 	MessageLayout,
 	Notification_Serialize as Notification,

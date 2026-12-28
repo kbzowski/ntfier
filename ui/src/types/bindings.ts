@@ -20,6 +20,16 @@ export const commands = {
 	runAction: (notificationId: string, actionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("run_action", { notificationId, actionId }, options),
 	/** Opens a message's `click` URL (web and mail links only, like toasts and view actions). */
 	openUrl: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_url", { url }, options),
+	/**
+	 * Loads an image attachment as a `data:` URL, for when the webview couldn't load it itself.
+	 * Only files on a configured server: a message can't make us fetch anything else.
+	 */
+	loadAttachmentImage: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("load_attachment_image", { url }, options),
+	/**
+	 * Saves an attachment to the Downloads folder and returns its path. `None` when its server
+	 * has no custom headers: then the browser can download it.
+	 */
+	downloadAttachment: (url: string, name: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("download_attachment", { url, name }, options),
 	getUnreadCount: (subscriptionId: string, options?: InvokeOptions) => __TAURI_INVOKE<number>("get_unread_count", { subscriptionId }, options),
 	getTotalUnreadCount: (options?: InvokeOptions) => __TAURI_INVOKE<number>("get_total_unread_count", undefined, options),
 	getIgnoreRules: (options?: InvokeOptions) => __TAURI_INVOKE<IgnoreRule_Serialize[]>("get_ignore_rules", undefined, options),
@@ -27,7 +37,7 @@ export const commands = {
 	deleteIgnoreRule: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_ignore_rule", { id }, options),
 	getSettings: (options?: InvokeOptions) => __TAURI_INVOKE<AppSettings_Serialize>("get_settings", undefined, options),
 	addServer: (server: ServerConfig_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<SavedServer_Serialize>("add_server", { server }, options),
-	/** Changes a server's login in place and reconnects its subscriptions with it. */
+	/** Changes a server's login and custom headers in place and reconnects its subscriptions with them. */
 	updateServer: (server: ServerConfig_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<SavedServer_Serialize>("update_server", { server }, options),
 	/** Servers that are blocked from connecting (the `server:status` events so far). */
 	getServerStatuses: (options?: InvokeOptions) => __TAURI_INVOKE<ServerStatusEntry[]>("get_server_statuses", undefined, options),
@@ -288,6 +298,12 @@ export type CreateSubscription_Serialize = {
 /**  Sent only to the settings window: open this server's form. */
 export type EditServer = string;
 
+/**  A custom HTTP header, e.g. for a proxy in front of the server. */
+export type HttpHeader = {
+	name: string,
+	value: string,
+};
+
 /**
  *  A rule hiding notifications whose title contains `pattern`.
  * 
@@ -512,6 +528,8 @@ export type ServerConfig_Deserialize = {
 	/**  Access token (`tk_...`), used when there's no username. */
 	token?: string | null,
 	isDefault: boolean,
+	/**  Sent with every request to this server, and to no other host. */
+	headers?: HttpHeader[],
 };
 
 /**  Configuration for a single ntfy server. */
@@ -523,6 +541,8 @@ export type ServerConfig_Serialize = {
 	/**  Access token (`tk_...`), used when there's no username. */
 	token: string | null,
 	isDefault: boolean,
+	/**  Sent with every request to this server, and to no other host. */
+	headers: HttpHeader[],
 };
 
 export type ServerRemoved = {

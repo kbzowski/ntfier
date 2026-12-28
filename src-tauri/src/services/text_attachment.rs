@@ -5,7 +5,10 @@
 
 use std::time::Duration;
 
+use reqwest::header::HeaderMap;
+
 use crate::models::Notification;
+use crate::services::ntfy_client::client_builder;
 
 /// Bigger files stay attachments.
 const MAX_BYTES: usize = 64 * 1024;
@@ -34,9 +37,9 @@ pub fn inline_candidate<'a>(
 }
 
 /// Downloads the text, without credentials (`/file/` needs none, and a wrong header gets
-/// a 401). `None` on any failure: the message then keeps its file card.
-pub async fn fetch(url: &str) -> Option<String> {
-    let mut response = reqwest::Client::builder()
+/// a 401), only the server's custom `headers`. `None` on any failure: the message then keeps its file card.
+pub async fn fetch(url: &str, headers: HeaderMap) -> Option<String> {
+    let mut response = client_builder(headers)
         .timeout(TIMEOUT)
         .build()
         .ok()?
@@ -46,7 +49,9 @@ pub async fn fetch(url: &str) -> Option<String> {
         .ok()?
         .error_for_status()
         .map_err(|e| log::warn!("Couldn't fetch text attachment {url}: {e}"))
-        .ok()?;
+        .ok()
+        // A redirect that wasn't followed isn't an error to reqwest
+        .filter(|r| r.status().is_success())?;
 
     let mut body = Vec::new();
     while let Some(chunk) = response.chunk().await.ok()? {
@@ -112,6 +117,9 @@ mod tests {
 
         let file = inline_candidate(&n, &url, crate::clock::now_secs()).unwrap();
         assert!(n.attachments[0].expires.is_some());
-        assert_eq!(fetch(file).await.as_deref(), Some(body.as_str()));
+        assert_eq!(
+            fetch(file, HeaderMap::new()).await.as_deref(),
+            Some(body.as_str())
+        );
     }
 }

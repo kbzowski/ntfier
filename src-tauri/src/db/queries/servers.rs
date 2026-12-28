@@ -7,8 +7,13 @@ use crate::db::connection::Database;
 use crate::db::models::{NewServer, ServerRow};
 use crate::db::schema::{servers, subscriptions};
 use crate::error::AppError;
-use crate::models::{canonical_url, ServerConfig};
+use crate::models::{canonical_url, HttpHeader, ServerConfig};
 use crate::services::credential_manager;
+
+/// Keychain key for a server's custom headers; they can hold secrets too.
+fn headers_key(url: &str) -> String {
+    format!("headers_{url}")
+}
 
 impl Database {
     /// Gets all configured servers with credentials from keychain.
@@ -30,15 +35,39 @@ impl Database {
                     (None, secret)
                 };
 
+                let headers: Vec<HttpHeader> =
+                    credential_manager::get_secret(&headers_key(&row.url))
+                        .ok()
+                        .flatten()
+                        .and_then(|json| serde_json::from_str(&json).ok())
+                        .unwrap_or_default();
+
                 ServerConfig {
                     url: row.url,
                     username,
                     password,
                     token,
                     is_default: row.is_default == 1,
+                    headers,
                 }
             })
             .collect())
+    }
+
+    /// One server by its canonical URL.
+    pub fn get_server(&self, url: &str) -> Result<Option<ServerConfig>, AppError> {
+        Ok(self
+            .get_servers_with_credentials()?
+            .into_iter()
+            .find(|s| s.url == url))
+    }
+
+    /// The server an attachment URL belongs to, or `None` when it's hosted elsewhere.
+    pub fn get_file_server(&self, url: &str) -> Result<Option<ServerConfig>, AppError> {
+        Ok(self
+            .get_servers_with_credentials()?
+            .into_iter()
+            .find(|s| s.hosts_file(url)))
     }
 
     /// Gets the URL of the default server.
@@ -58,6 +87,7 @@ impl Database {
     pub fn add_server(&self, mut server: ServerConfig) -> Result<String, AppError> {
         server.url = canonical_url(&server.url)?;
         let username = Self::store_credential(&server)?;
+        Self::store_headers(&server)?;
 
         let mut conn = self.conn()?;
         let id = uuid::Uuid::new_v4().to_string();
@@ -77,17 +107,16 @@ impl Database {
         Ok(server.url)
     }
 
-    /// Replaces a server's credential. The URL identifies the server and can't change.
+    /// Replaces a server's credential and custom headers. The URL identifies the server and can't change.
     ///
     /// A different account (username or token) needs a fresh first sync, which merges
     /// local topics up instead of letting the account win.
-    pub fn update_server_credential(&self, server: &ServerConfig) -> Result<(), AppError> {
+    pub fn update_server(&self, server: &ServerConfig) -> Result<(), AppError> {
         let old = self
-            .get_servers_with_credentials()?
-            .into_iter()
-            .find(|s| s.url == server.url)
+            .get_server(&server.url)?
             .ok_or_else(|| AppError::NotFound(format!("Server {} not found", server.url)))?;
         let username = Self::store_credential(server)?;
+        Self::store_headers(server)?;
         let token = server.token.clone().filter(|_| username.is_none());
         let same_account = old.username == username && (username.is_some() || old.token == token);
 
@@ -144,6 +173,20 @@ impl Database {
         Ok(username.filter(|_| secret.is_some()).map(str::to_string))
     }
 
+    /// Puts the server's custom headers in the keychain, or removes them when there are none.
+    fn store_headers(server: &ServerConfig) -> Result<(), AppError> {
+        let key = headers_key(&server.url);
+        if server.headers.is_empty() {
+            if let Err(e) = credential_manager::delete_secret(&key) {
+                log::warn!("Couldn't remove the headers for {}: {e}", server.url);
+            }
+            return Ok(());
+        }
+        let json = serde_json::to_string(&server.headers)
+            .map_err(|e| AppError::Serialization(e.to_string()))?;
+        credential_manager::store_secret(&key, &json)
+    }
+
     /// Removes a server and all its subscriptions.
     pub fn remove_server(&self, url: &str) -> Result<(), AppError> {
         let mut conn = self.conn()?;
@@ -184,8 +227,10 @@ impl Database {
         })?;
 
         // Clean up keychain after successful transaction (best-effort)
-        if let Err(e) = credential_manager::delete_secret(url) {
-            log::warn!("Failed to clean up keychain for {url}: {e}");
+        for key in [url, &headers_key(url)] {
+            if let Err(e) = credential_manager::delete_secret(key) {
+                log::warn!("Failed to clean up keychain for {url}: {e}");
+            }
         }
 
         Ok(())
@@ -226,6 +271,7 @@ mod tests {
             password: None,
             token: None,
             is_default: false,
+            headers: vec![],
         })
         .unwrap();
 

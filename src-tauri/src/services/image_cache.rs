@@ -3,6 +3,8 @@
 //! Downloads images from URLs and caches them locally for use in Windows
 //! toast notifications, which require local file paths.
 
+use crate::db::Database;
+use crate::services::ntfy_client::client_builder;
 use std::path::PathBuf;
 use tokio::fs;
 
@@ -80,7 +82,8 @@ fn get_cache_filename(url: &str) -> String {
 ///
 /// Returns the cached image info including path and orientation if successful.
 /// Images are cached in the system temp directory under `ntfier/image_cache/`.
-pub async fn download_and_cache_image(url: &str) -> Option<CachedImage> {
+/// A server's own files are requested with its custom headers.
+pub async fn download_and_cache_image(db: &Database, url: &str) -> Option<CachedImage> {
     let cache_dir = get_cache_dir();
 
     // Create cache directory if it doesn't exist
@@ -105,7 +108,13 @@ pub async fn download_and_cache_image(url: &str) -> Option<CachedImage> {
     // Download the image
     log::info!("Downloading image: {url}");
 
-    let client = match reqwest::Client::builder()
+    let headers = db
+        .get_file_server(url)
+        .ok()
+        .flatten()
+        .map(|s| s.header_map())
+        .unwrap_or_default();
+    let client = match client_builder(headers)
         .connect_timeout(std::time::Duration::from_secs(10))
         .build()
     {
@@ -179,12 +188,13 @@ pub async fn download_and_cache_image(url: &str) -> Option<CachedImage> {
 ///
 /// Returns `None` if no image is available or download fails.
 pub async fn get_notification_image(
+    db: &Database,
     attachments: &[crate::models::Attachment],
 ) -> Option<CachedImage> {
     let attachment = attachments
         .iter()
         .find(|a| a.attachment_type.starts_with("image/"))?;
-    download_and_cache_image(&attachment.url).await
+    download_and_cache_image(db, &attachment.url).await
 }
 
 /// Cleans up old cached images.

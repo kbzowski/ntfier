@@ -32,7 +32,7 @@ use crate::events::{
 };
 use crate::models::{
     is_ignored, ActionType, Notification, NotificationDisplayMethod, NotificationSettings,
-    NtfyMessage, ServerStatus, ServerStatusEntry, Subscription, SubscriptionError,
+    NtfyMessage, ServerConfig, ServerStatus, ServerStatusEntry, Subscription, SubscriptionError,
 };
 use crate::services::ntfy_client::{VersionCheck, NO_TOPIC_ACCESS, RATE_LIMITED};
 use crate::services::{actions, text_attachment, url_opener, NtfyClient, SyncService, TrayManager};
@@ -88,7 +88,7 @@ struct VersionGate {
 
 impl VersionGate {
     /// `Ok` when the server runs ntfy 2.17+, else `UnsupportedServer` with the reason.
-    async fn ensure(&self, url: &str, auth: Option<&str>) -> Result<(), AppError> {
+    async fn ensure(&self, url: &str, server: Option<&ServerConfig>) -> Result<(), AppError> {
         if let Some(result) = self.results.read().await.get(url) {
             return Self::verdict(*result);
         }
@@ -98,7 +98,11 @@ impl VersionGate {
             return Self::verdict(*result);
         }
 
-        let result = NtfyClient::new()?.check_server_version(url, auth).await?;
+        let auth = server.and_then(ServerConfig::auth_header);
+        let headers = server.map(ServerConfig::header_map).unwrap_or_default();
+        let result = NtfyClient::new(headers)?
+            .check_server_version(url, auth.as_deref())
+            .await?;
         self.results.write().await.insert(url.to_string(), result);
         Self::verdict(result)
     }
@@ -144,14 +148,25 @@ impl ConnectionManager {
         self.next_connection_id.fetch_add(1, Ordering::Relaxed)
     }
 
-    /// The `Authorization` header for a server's current credential.
-    fn auth_header(app_handle: &AppHandle, server_url: &str) -> Option<String> {
+    /// A server's current settings, with its credential and custom headers.
+    fn server(app_handle: &AppHandle, server_url: &str) -> Option<ServerConfig> {
         let db: tauri::State<Database> = app_handle.state();
-        db.get_servers_with_credentials()
-            .ok()?
-            .into_iter()
-            .find(|s| s.url == server_url)?
-            .auth_header()
+        db.get_server(server_url).ok().flatten()
+    }
+
+    /// The WebSocket handshake with the server's login and custom headers.
+    fn ws_request(uri: Uri, server: Option<&ServerConfig>) -> ClientRequestBuilder {
+        let mut request = ClientRequestBuilder::new(uri);
+        let Some(server) = server else {
+            return request;
+        };
+        if let Some(auth) = server.auth_header() {
+            request = request.with_header("Authorization", auth);
+        }
+        for header in &server.headers {
+            request = request.with_header(&header.name, &header.value);
+        }
+        request
     }
 
     /// Every server that is currently blocked from connecting.
@@ -197,14 +212,18 @@ impl ConnectionManager {
     }
 
     /// Fails with `UnsupportedServer` unless the server runs ntfy 2.17+, or is flagged.
-    /// `auth` is the credential to check with (the server may not be saved yet).
-    pub async fn ensure_supported(&self, url: &str, auth: Option<&str>) -> Result<(), AppError> {
+    /// `server` has the login and headers to check with (it may not be saved yet).
+    pub async fn ensure_supported(
+        &self,
+        url: &str,
+        server: Option<&ServerConfig>,
+    ) -> Result<(), AppError> {
         if let Some(ServerStatus::Unsupported { message }) =
             self.server_statuses.read().await.get(url)
         {
             return Err(AppError::UnsupportedServer(message.clone()));
         }
-        self.version_gate.ensure(url, auth).await
+        self.version_gate.ensure(url, server).await
     }
 
     /// Clears the server's status and reconnects all of its subscriptions, which picks up
@@ -331,12 +350,12 @@ impl ConnectionManager {
 
                 log::info!("Connecting to WebSocket: {ws_url}");
 
-                // Read every attempt so an edited credential applies on the next connect
-                let auth = Self::auth_header(&app_handle, &server_url);
+                // Read every attempt so an edited login or header applies on the next connect
+                let server = Self::server(&app_handle, &server_url);
                 let mut delay_secs = None;
                 'attempt: {
                     // Runs once per server per launch (cached), before its first connect
-                    match version_gate.ensure(&server_url, auth.as_deref()).await {
+                    match version_gate.ensure(&server_url, server.as_ref()).await {
                         Ok(()) => {}
                         Err(AppError::UnsupportedServer(message)) => {
                             log::error!("{server_url}: {message}");
@@ -366,10 +385,7 @@ impl ConnectionManager {
                         }
                     }
 
-                    let mut request = ClientRequestBuilder::new(ws_uri);
-                    if let Some(auth) = auth {
-                        request = request.with_header("Authorization", auth);
-                    }
+                    let request = Self::ws_request(ws_uri, server.as_ref());
 
                     match connect_async(request).await {
                         Ok((ws_stream, _)) => {
@@ -531,10 +547,8 @@ impl ConnectionManager {
                 let Ok(ws_uri) = ws_url.parse::<Uri>() else {
                     return;
                 };
-                let mut request = ClientRequestBuilder::new(ws_uri);
-                if let Some(auth) = Self::auth_header(&app_handle, &server_url) {
-                    request = request.with_header("Authorization", auth);
-                }
+                let server = Self::server(&app_handle, &server_url);
+                let request = Self::ws_request(ws_uri, server.as_ref());
 
                 let mut delay_secs = None;
                 match connect_async(request).await {
@@ -726,6 +740,11 @@ impl ConnectionManager {
         // background so a replay of many long messages doesn't stall the stream.
         let now = crate::clock::now_secs();
         let mut fetch_later = None;
+        let file_headers = || {
+            Self::server(app_handle, &subscription.server_url)
+                .map(|s| s.header_map())
+                .unwrap_or_default()
+        };
         if let Some(url) =
             text_attachment::inline_candidate(&notification, &subscription.server_url, now)
                 .map(str::to_string)
@@ -733,7 +752,7 @@ impl ConnectionManager {
             if !db.notification_exists(&ntfy_id).unwrap_or(true) {
                 if msg_time < opened_at {
                     fetch_later = Some(url);
-                } else if let Some(text) = text_attachment::fetch(&url).await {
+                } else if let Some(text) = text_attachment::fetch(&url, file_headers()).await {
                     notification.message = text;
                     notification.attachments.clear();
                 }
@@ -773,8 +792,9 @@ impl ConnectionManager {
                 notification.id.clone(),
                 subscription_id.to_string(),
             );
+            let headers = file_headers();
             tokio::spawn(async move {
-                let Some(text) = text_attachment::fetch(&url).await else {
+                let Some(text) = text_attachment::fetch(&url, headers).await else {
                     return;
                 };
                 match app.state::<Database>().inline_text_attachment(&id, &text) {
@@ -947,14 +967,15 @@ impl ConnectionManager {
     ) {
         use crate::services::image_cache;
 
+        let db: tauri::State<Database> = app_handle.state();
         // Download images first (async), before creating Toast (which is not Send)
         let (image, icon) = if settings.notification_show_images {
             let icon = match notification.icon.as_deref() {
-                Some(url) => image_cache::download_and_cache_image(url).await,
+                Some(url) => image_cache::download_and_cache_image(&db, url).await,
                 None => None,
             };
             (
-                image_cache::get_notification_image(&notification.attachments).await,
+                image_cache::get_notification_image(&db, &notification.attachments).await,
                 icon,
             )
         } else {
@@ -1150,6 +1171,27 @@ pub mod tests {
     }
 
     #[test]
+    fn ws_handshake_carries_login_and_custom_headers() {
+        let server = ServerConfig {
+            url: "https://ntfy.example".to_string(),
+            username: None,
+            password: None,
+            token: Some("tk_x".to_string()),
+            is_default: false,
+            headers: vec![crate::models::HttpHeader {
+                name: "CF-Access-Client-Id".to_string(),
+                value: "abc".to_string(),
+            }],
+        };
+        let uri = "wss://ntfy.example/a/ws".parse().unwrap();
+        let request = ConnectionManager::ws_request(uri, Some(&server))
+            .into_client_request()
+            .unwrap();
+        assert_eq!(request.headers()["Authorization"], "Bearer tk_x");
+        assert_eq!(request.headers()["CF-Access-Client-Id"], "abc");
+    }
+
+    #[test]
     fn rate_limited_retry_waits_as_long_as_the_server_asks() {
         let delay = |attempt, value: Option<&str>| {
             let mut headers = HeaderMap::new();
@@ -1243,6 +1285,7 @@ pub mod tests {
             password: Some(test_server::PASS.to_string()),
             token: None,
             is_default: false,
+            headers: vec![],
         }
         .auth_header()
         .unwrap();

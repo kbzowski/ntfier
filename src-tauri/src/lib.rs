@@ -53,6 +53,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         commands::set_notification_expanded,
         commands::run_action,
         commands::open_url,
+        commands::load_attachment_image,
+        commands::download_attachment,
         commands::get_unread_count,
         commands::get_total_unread_count,
         // Ignore rules
