@@ -16,6 +16,8 @@ pub const LOCKED_TOPIC: &str = "locked";
 fn env_url(name: &str) -> Option<String> {
     let url = std::env::var(name).ok()?;
     // reqwest is built without a default TLS provider, see lib.rs::run()
+    // ring is deprecated for lacking post-quantum key exchange; aws-lc-rs would need cmake and NASM.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     Some(url)
 }
