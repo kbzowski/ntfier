@@ -149,6 +149,7 @@ pub struct NewNotification<'a> {
     pub markdown: i32,
     pub click: Option<&'a str>,
     pub icon: Option<&'a str>,
+    pub deleted: i32,
 }
 
 // ===== Setting =====

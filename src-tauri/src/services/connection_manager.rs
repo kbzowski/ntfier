@@ -277,6 +277,7 @@ impl ConnectionManager {
 
         tokio::spawn(async move {
             let mut reconnect_attempt: usize = 0;
+            let mut was_forbidden = false;
             let read_timeout = Duration::from_secs(READ_TIMEOUT_SECS);
             let mut shown_error: Option<String> = None;
             let mut report = |message: Option<String>| {
@@ -376,6 +377,7 @@ impl ConnectionManager {
                             report(None);
                             // Reset backoff on successful connection
                             reconnect_attempt = 0;
+                            was_forbidden = false;
                             let (_write, mut read) = ws_stream.split();
                             // Server time of the `open` frame: older messages are catch-up
                             let mut opened_at = crate::clock::now_secs();
@@ -436,7 +438,11 @@ impl ConnectionManager {
                         Err(WsError::Http(response)) if response.status() == 403 => {
                             log::error!("No access to {ws_url}");
                             report(Some(NO_TOPIC_ACCESS.to_string()));
-                            delay_secs = Some(FORBIDDEN_RETRY_SECS);
+                            // ntfy before 2.35 can answer one 403 to a valid credential
+                            if was_forbidden {
+                                delay_secs = Some(FORBIDDEN_RETRY_SECS);
+                            }
+                            was_forbidden = true;
                         }
                         Err(WsError::Http(response)) if response.status() == 429 => {
                             log::error!("Rate limited by {server_url}");
@@ -752,6 +758,12 @@ impl ConnectionManager {
             log::debug!("Notification {ntfy_id} already stored, skipping");
             return Ok(());
         }
+        // Arrived after a newer version or after its own delete or clear
+        let Some(stored) = db.get_notification(&notification.id)? else {
+            log::debug!("Notification {ntfy_id} arrived late, stored hidden");
+            return Ok(());
+        };
+        notification.read = stored.read;
         // Stored with all tags; the UI and toast get emoji tags as emoji
         let notification = notification.with_emojis();
 
@@ -783,7 +795,7 @@ impl ConnectionManager {
             tray_manager.refresh_from_db(app_handle).await;
         }
 
-        if !is_muted && !ignored && Self::should_toast(msg_time, opened_at) {
+        if !notification.read && !ignored && Self::should_toast(msg_time, opened_at) {
             let handle = app_handle.clone();
             tokio::spawn(async move {
                 Self::show_notification(&handle, &notification).await;

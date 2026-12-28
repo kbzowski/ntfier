@@ -5,10 +5,41 @@ use diesel::Connection;
 
 use crate::db::connection::Database;
 use crate::db::models::{NewNotification, NotificationRow};
-use crate::db::schema::{notifications, subscriptions};
+use crate::db::schema::{notifications, sequence_events, subscriptions};
 use crate::db::types::{JsonActions, JsonAttachments, JsonTags};
 use crate::error::AppError;
 use crate::models::{is_ignored, Notification};
+
+/// How long a server delete or clear is remembered (ms). A message the server sends late
+/// comes within about a minute.
+const SEQUENCE_EVENT_KEEP_MS: i64 = 60 * 60 * 1000;
+
+/// Remembers a server delete or clear, so it also applies to a message that arrives after it.
+fn record_sequence_event(
+    conn: &mut SqliteConnection,
+    subscription_id: &str,
+    sequence_id: &str,
+    event: &str,
+    time: i64,
+) -> QueryResult<()> {
+    diesel::delete(
+        sequence_events::table
+            .filter(sequence_events::subscription_id.eq(subscription_id))
+            .filter(sequence_events::time.lt(time - SEQUENCE_EVENT_KEEP_MS)),
+    )
+    .execute(conn)?;
+    diesel::sql_query(
+        "INSERT INTO sequence_events (subscription_id, sequence_id, event, time) \
+         VALUES (?1, ?2, ?3, ?4) \
+         ON CONFLICT DO UPDATE SET time = max(time, excluded.time)",
+    )
+    .bind::<diesel::sql_types::Text, _>(subscription_id)
+    .bind::<diesel::sql_types::Text, _>(sequence_id)
+    .bind::<diesel::sql_types::Text, _>(event)
+    .bind::<diesel::sql_types::BigInt, _>(time)
+    .execute(conn)?;
+    Ok(())
+}
 
 impl Database {
     /// Gets all notifications for a subscription, ordered by timestamp descending.
@@ -75,6 +106,7 @@ impl Database {
     ///
     /// The new row becomes the visible version of its sequence: it inherits the favorite
     /// flag of the version it replaces, and every other version is marked superseded.
+    /// A message older than a delete or clear of its sequence is stored deleted or read.
     /// Returns whether a row was inserted.
     pub fn insert_notification_with_ntfy_id(
         &self,
@@ -108,6 +140,7 @@ impl Database {
             markdown: i32::from(notification.markdown),
             click: notification.click.as_deref(),
             icon: notification.icon.as_deref(),
+            deleted: 0,
         };
 
         let in_sequence = notifications::subscription_id
@@ -122,8 +155,26 @@ impl Database {
                 .first(conn)
                 .optional()?;
 
+            let events: Vec<(String, i64)> = sequence_events::table
+                .filter(sequence_events::subscription_id.eq(&notification.topic_id))
+                .filter(sequence_events::sequence_id.eq(sequence_id))
+                .select((sequence_events::event, sequence_events::time))
+                .load(conn)?;
+            // Times are whole seconds. In the same second only the original message is surely
+            // older than the event; an update may have been published right after it.
+            let is_original = ntfy_id == sequence_id;
+            let came_before = |name: &str| {
+                events.iter().any(|(event, time)| {
+                    event == name
+                        && (notification.timestamp < *time
+                            || (is_original && notification.timestamp == *time))
+                })
+            };
+
             let inserted = diesel::insert_or_ignore_into(notifications::table)
                 .values(NewNotification {
+                    deleted: i32::from(came_before("delete")),
+                    read: i32::from(notification.read || came_before("clear")),
                     is_favorite: previous_favorite.unwrap_or(new_notification.is_favorite),
                     ..new_notification
                 })
@@ -157,6 +208,7 @@ impl Database {
     ) -> Result<(), AppError> {
         let mut conn = self.conn()?;
 
+        record_sequence_event(&mut conn, subscription_id, sequence_id, "delete", time)?;
         diesel::update(
             notifications::table
                 .filter(notifications::subscription_id.eq(subscription_id))
@@ -178,6 +230,7 @@ impl Database {
     ) -> Result<(), AppError> {
         let mut conn = self.conn()?;
 
+        record_sequence_event(&mut conn, subscription_id, sequence_id, "clear", time)?;
         diesel::update(
             notifications::table
                 .filter(notifications::subscription_id.eq(subscription_id))
@@ -547,6 +600,33 @@ pub mod tests {
         db.insert_notification_with_ntfy_id(&notification(&sub, 3), "m3", "a")
             .unwrap();
         assert_eq!(db.get_notifications_by_subscription(&sub).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn server_delete_and_clear_apply_to_a_message_arriving_after_them() {
+        let (db, sub) = db_with_sub();
+        db.delete_sequence(&sub, "a", 2000).unwrap();
+        db.clear_sequence(&sub, "b", 2000).unwrap();
+
+        // The originals, published in the same second as the delete and the clear
+        let deleted = notification(&sub, 2);
+        let cleared = notification(&sub, 2);
+        db.insert_notification_with_ntfy_id(&deleted, "a", "a")
+            .unwrap();
+        db.insert_notification_with_ntfy_id(&cleared, "b", "b")
+            .unwrap();
+        assert!(db.get_notification(&deleted.id).unwrap().is_none());
+        assert!(db.get_notification(&cleared.id).unwrap().unwrap().read);
+
+        // An older update is covered too; one from the same second may be newer, so it shows
+        let old_update = notification(&sub, 1);
+        let new_update = notification(&sub, 2);
+        db.insert_notification_with_ntfy_id(&old_update, "a1", "a")
+            .unwrap();
+        db.insert_notification_with_ntfy_id(&new_update, "a2", "a")
+            .unwrap();
+        assert!(db.get_notification(&old_update.id).unwrap().is_none());
+        assert!(!db.get_notification(&new_update.id).unwrap().unwrap().read);
     }
 
     #[test]

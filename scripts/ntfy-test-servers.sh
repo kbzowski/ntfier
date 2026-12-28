@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the ntfy servers the integration tests run against:
-#   current (v2.39, auth enabled) on :8080, old (v2.16, no config) on :8081.
+#   current (v2.40, auth enabled) on :8080, old (v2.16, no config) on :8081.
 # Then: NTFY_TEST_URL=http://localhost:8080 NTFY_TEST_OLD_URL=http://localhost:8081 cargo test -- --test-threads=1
 # (parallel tests hit races in ntfy's account storage). Each run spends 3 of the server's
 # per-IP auth-failure budget (30, +1/min, not configurable): many quick reruns end in 429.
@@ -29,7 +29,7 @@ docker run -d --name ntfier-test-ntfy -p 8080:80 \
 	-e NTFY_VISITOR_REQUEST_LIMIT_BURST=10000 \
 	-e NTFY_VISITOR_TOPIC_CREATION_LIMIT_BURST=10000 \
 	-e NTFY_VISITOR_SUBSCRIPTION_LIMIT=1000 \
-	binwiederhier/ntfy:v2.39.0 serve >/dev/null
+	binwiederhier/ntfy:v2.40.0 serve >/dev/null
 
 docker run -d --name ntfier-test-ntfy-old -p 8081:80 binwiederhier/ntfy:v2.16.0 serve >/dev/null
 
@@ -40,4 +40,4 @@ for port in 8080 8081; do
 	done
 	curl -sf "http://localhost:$port/v1/health" >/dev/null || { echo "ntfy on :$port did not start" >&2; exit 1; }
 done
-echo "ntfy test servers up on :8080 (v2.39) and :8081 (v2.16)"
+echo "ntfy test servers up on :8080 (v2.40) and :8081 (v2.16)"

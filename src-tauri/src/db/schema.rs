@@ -61,13 +61,24 @@ diesel::table! {
     }
 }
 
+diesel::table! {
+    sequence_events (subscription_id, sequence_id, event) {
+        subscription_id -> Text,
+        sequence_id -> Text,
+        event -> Text,
+        time -> BigInt,
+    }
+}
+
 diesel::joinable!(subscriptions -> servers (server_id));
 diesel::joinable!(notifications -> subscriptions (subscription_id));
 diesel::joinable!(ignore_rules -> subscriptions (subscription_id));
+diesel::joinable!(sequence_events -> subscriptions (subscription_id));
 
 diesel::allow_tables_to_appear_in_same_query!(
     ignore_rules,
     notifications,
+    sequence_events,
     servers,
     settings,
     subscriptions,
