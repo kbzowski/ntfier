@@ -30,6 +30,7 @@ use tauri::{
     tray::TrayIconBuilder,
     Manager,
 };
+use tauri_plugin_window_state::StateFlags;
 use tauri_specta::Event as _;
 
 /// The single source of truth for the command and event lists.
@@ -155,7 +156,12 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--minimized"]),
         ))
-        .plugin(tauri_plugin_window_state::Builder::new().build())
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                // Restoring visibility would show the window despite start-minimized
+                .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
+                .build(),
+        )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             specta.mount_events(app)?;
@@ -257,6 +263,7 @@ pub fn run() {
                 // Only show it if not starting minimized (without a tray it couldn't be reopened)
                 if !has_tray || (!start_minimized && !has_minimized_arg) {
                     let _ = window.show();
+                    let _ = window.set_focus();
                 }
 
                 let win = window.clone();
