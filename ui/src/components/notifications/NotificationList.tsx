@@ -1,14 +1,26 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { CheckCheck, Eye, EyeOff, Hash, Inbox, Star } from "lucide-react";
+import {
+	CheckCheck,
+	Eye,
+	EyeOff,
+	Hash,
+	Inbox,
+	Search,
+	Star,
+	X,
+} from "lucide-react";
 import {
 	memo,
 	type ReactNode,
 	useCallback,
+	useDeferredValue,
+	useEffect,
 	useMemo,
 	useRef,
 	useState,
 } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
 	Tooltip,
 	TooltipContent,
@@ -17,6 +29,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useTauriEvent } from "@/hooks/useTauriEvent";
 import { isAlwaysCollapsed } from "@/lib/constants";
+import { matchesSearch } from "@/lib/notificationSearch";
 import { notificationsApi } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
 import { events } from "@/types/bindings";
@@ -37,6 +50,7 @@ interface NotificationListHeaderProps {
 	showIgnored: boolean;
 	onShowIgnoredChange: (show: boolean) => void;
 	hasIgnored: boolean;
+	onSearchClick: () => void;
 }
 
 const NotificationListHeader = memo(function NotificationListHeader({
@@ -47,6 +61,7 @@ const NotificationListHeader = memo(function NotificationListHeader({
 	showIgnored,
 	onShowIgnoredChange,
 	hasIgnored,
+	onSearchClick,
 }: NotificationListHeaderProps) {
 	return (
 		<div className="flex items-center justify-between px-6 py-4 border-b border-border">
@@ -94,6 +109,16 @@ const NotificationListHeader = memo(function NotificationListHeader({
 						</Tooltip>
 					</TooltipProvider>
 				) : null}
+				<Button
+					variant="ghost"
+					size="icon"
+					className="h-8 w-8"
+					aria-label="Search notifications"
+					title="Search (Ctrl+F)"
+					onClick={onSearchClick}
+				>
+					<Search className="h-4 w-4" />
+				</Button>
 			</div>
 		</div>
 	);
@@ -159,6 +184,46 @@ export const NotificationList = memo(function NotificationList({
 	const scrollContainerRef = useRef<HTMLDivElement>(null);
 	const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
 	const [showIgnored, setShowIgnored] = useState(false);
+	const searchInputRef = useRef<HTMLInputElement>(null);
+	const [searchOpen, setSearchOpen] = useState(false);
+	const [searchText, setSearchText] = useState("");
+	// Filtering a long list must not hold up typing
+	const query = useDeferredValue(searchText.trim());
+
+	const openSearch = useCallback(() => {
+		setSearchOpen(true);
+		// Already open: the field's autoFocus won't run again
+		searchInputRef.current?.select();
+	}, []);
+
+	const changeSearch = (text: string) => {
+		setSearchText(text);
+		scrollContainerRef.current?.scrollTo({ top: 0 });
+	};
+
+	const closeSearch = () => {
+		setSearchOpen(false);
+		changeSearch("");
+	};
+
+	const isWelcome =
+		!subscription && !isFavoritesView && subscriptions.length === 0;
+
+	useEffect(() => {
+		if (isWelcome) return;
+		const onKeyDown = (e: KeyboardEvent) => {
+			if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+			if (e.key.toLowerCase() !== "f") return;
+			// Replaces the webview's own find, which only sees the rows on screen
+			e.preventDefault();
+			// An open dialog or drawer keeps the focus
+			if (document.querySelector('[role="dialog"], [role="alertdialog"]'))
+				return;
+			openSearch();
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [isWelcome, openSearch]);
 
 	// Scroll to top when window is shown (tray icon click)
 	useTauriEvent(events.windowShown, () => {
@@ -219,8 +284,10 @@ export const NotificationList = memo(function NotificationList({
 
 	const visibleNotifications = useMemo(
 		() =>
-			showIgnored ? notifications : notifications.filter((n) => !n.ignored),
-		[notifications, showIgnored],
+			notifications.filter(
+				(n) => (showIgnored || !n.ignored) && matchesSearch(n, query),
+			),
+		[notifications, showIgnored, query],
 	);
 
 	const virtualizer = useVirtualizer({
@@ -231,7 +298,7 @@ export const NotificationList = memo(function NotificationList({
 		getItemKey: (i) => visibleNotifications[i].id,
 	});
 
-	if (isAllView && subscriptions.length === 0) {
+	if (isWelcome) {
 		return <EmptyState type="no-topic" />;
 	}
 
@@ -247,15 +314,52 @@ export const NotificationList = memo(function NotificationList({
 			<NotificationListHeader
 				icon={getHeaderIcon(isFavoritesView, isAllView)}
 				title={headerTitle}
-				unreadCount={unreadCount}
+				// "Mark all read" would also hit messages the search hides
+				unreadCount={query ? 0 : unreadCount}
 				onMarkAllAsRead={onMarkAllAsRead}
 				showIgnored={showIgnored}
 				onShowIgnoredChange={setShowIgnored}
 				hasIgnored={hasIgnored}
+				onSearchClick={openSearch}
 			/>
 
+			{searchOpen ? (
+				// Floats over the list's corner, like a browser's find box
+				<div className="relative z-10">
+					<search className="absolute right-4 top-2 flex w-80 max-w-[calc(100%-2rem)] items-center gap-1 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+						<Input
+							ref={searchInputRef}
+							autoFocus
+							className="h-8 border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
+							aria-label="Search notifications"
+							placeholder="Search…"
+							value={searchText}
+							onChange={(e) => changeSearch(e.target.value)}
+							onKeyDown={(e) => {
+								if (e.key === "Escape") closeSearch();
+							}}
+						/>
+						<span
+							role="status"
+							className="shrink-0 text-xs text-muted-foreground"
+						>
+							{query ? `${visibleNotifications.length} found` : null}
+						</span>
+						<Button
+							variant="ghost"
+							size="icon"
+							className="h-7 w-7 shrink-0"
+							aria-label="Close search"
+							onClick={closeSearch}
+						>
+							<X className="h-4 w-4" />
+						</Button>
+					</search>
+				</div>
+			) : null}
+
 			{visibleNotifications.length === 0 ? (
-				<EmptyState type="no-notifications" />
+				<EmptyState type={query ? "no-results" : "no-notifications"} />
 			) : (
 				<div
 					ref={scrollContainerRef}
@@ -265,6 +369,8 @@ export const NotificationList = memo(function NotificationList({
 						className={cn(
 							BOXED_LAYOUTS.has(layout) ? "p-3" : "pb-3",
 							layout === "chat" && "pt-1.5",
+							// Keeps the search box off the first message
+							searchOpen && "pt-14",
 						)}
 					>
 						<div

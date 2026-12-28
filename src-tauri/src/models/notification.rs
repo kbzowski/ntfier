@@ -73,6 +73,8 @@ pub struct Notification {
     /// Emoji for the tags that are emoji shortcodes, shown before the title.
     /// Computed on read; those tags are left out of `tags`.
     pub emojis: Vec<String>,
+    /// The shortcodes behind `emojis`, so search finds them by name.
+    pub emoji_tags: Vec<String>,
     /// All versions of this message share it.
     pub sequence_id: Option<String>,
 }
@@ -102,6 +104,7 @@ impl Notification {
             .iter()
             .filter_map(|t| emoji_for_tag(t).map(str::to_string))
             .collect();
+        self.emoji_tags = emojis;
         self.tags = tags;
         self
     }
@@ -323,6 +326,7 @@ impl NtfyMessage {
             click: self.click,
             icon: self.icon,
             emojis: Vec::new(),
+            emoji_tags: Vec::new(),
         }
     }
 
@@ -366,6 +370,7 @@ mod tests {
         )
         .with_emojis();
         assert_eq!(n.tags, ["backup"]);
+        assert_eq!(n.emoji_tags, ["warning"]);
         assert_eq!(n.display_title("topic"), "\u{26a0}\u{fe0f} Disk");
 
         let untitled = message(r#"{"id":"a","time":1,"event":"message","topic":"t"}"#);
