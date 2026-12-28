@@ -6,6 +6,7 @@ export type {
 	Attachment_Serialize as Attachment,
 	CreateSubscription_Deserialize as CreateSubscription,
 	IgnoreRule_Serialize as IgnoreRule,
+	MessageLayout,
 	Notification_Serialize as Notification,
 	NotificationAction_Serialize as NotificationAction,
 	NotificationDisplayMethod,

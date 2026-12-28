@@ -6,7 +6,7 @@ use crate::db::connection::Database;
 use crate::db::models::SettingRow;
 use crate::db::schema::settings;
 use crate::error::AppError;
-use crate::models::{AppSettings, NotificationDisplayMethod, NotificationSettings};
+use crate::models::{AppSettings, MessageLayout, NotificationDisplayMethod, NotificationSettings};
 
 impl Database {
     /// Gets a string setting with a default fallback.
@@ -110,6 +110,8 @@ impl Database {
         let notification_sound = self.get_setting_bool("notification_sound", true)?;
 
         // Message display settings
+        let message_layout =
+            MessageLayout::from_stored(&self.get_setting_string("message_layout", "")?);
         let compact_view = self.get_setting_bool("compact_view", false)?;
         let expand_new_messages = self.get_setting_bool("expand_new_messages", true)?;
 
@@ -134,6 +136,7 @@ impl Database {
             notification_show_actions,
             notification_show_images,
             notification_sound,
+            message_layout,
             compact_view,
             expand_new_messages,
             delete_local_only,

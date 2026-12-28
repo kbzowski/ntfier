@@ -14,6 +14,56 @@ pub enum NotificationDisplayMethod {
     WindowsEnhanced,
 }
 
+/// How the message list is drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum MessageLayout {
+    /// A bordered card per message.
+    #[default]
+    Cards,
+    /// Cards with a header strip for the topic, priority and time.
+    Tickets,
+    /// Cards filled with a priority color until they are read.
+    Notes,
+    /// Flat rows with the time on the left, grouped by day.
+    Logbook,
+    /// One line per message, expanded on click.
+    Inbox,
+    /// Consecutive messages of a topic grouped under its name.
+    Chat,
+}
+
+impl MessageLayout {
+    const ALL: [Self; 6] = [
+        Self::Cards,
+        Self::Tickets,
+        Self::Notes,
+        Self::Logbook,
+        Self::Inbox,
+        Self::Chat,
+    ];
+
+    /// The value stored in the settings table.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Cards => "cards",
+            Self::Tickets => "tickets",
+            Self::Notes => "notes",
+            Self::Logbook => "logbook",
+            Self::Inbox => "inbox",
+            Self::Chat => "chat",
+        }
+    }
+
+    /// Reads a stored value; an unknown one falls back to the default.
+    pub fn from_stored(value: &str) -> Self {
+        Self::ALL
+            .into_iter()
+            .find(|layout| layout.as_str() == value)
+            .unwrap_or_default()
+    }
+}
+
 /// Configuration for a single ntfy server.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -95,6 +145,9 @@ pub struct AppSettings {
     /// Play notification sound.
     #[serde(default = "default_true")]
     pub notification_sound: bool,
+    /// How the message list is drawn.
+    #[serde(default)]
+    pub message_layout: MessageLayout,
     /// Show messages in collapsed accordion style.
     #[serde(default)]
     pub compact_view: bool,
@@ -137,6 +190,7 @@ impl Default for AppSettings {
             notification_show_actions: true,
             notification_show_images: true,
             notification_sound: true,
+            message_layout: MessageLayout::Cards,
             compact_view: false,
             expand_new_messages: true,
             delete_local_only: true,
@@ -144,5 +198,18 @@ impl Default for AppSettings {
             retention_max_per_subscription: None,
             favorites_enabled: false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn message_layout_survives_storage() {
+        for layout in MessageLayout::ALL {
+            assert_eq!(MessageLayout::from_stored(layout.as_str()), layout);
+        }
+        assert_eq!(MessageLayout::from_stored("gone"), MessageLayout::Cards);
     }
 }

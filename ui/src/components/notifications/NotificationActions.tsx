@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { classifyError } from "@/lib/error-classification";
 import { isTauri, notificationsApi } from "@/lib/tauri";
+import { cn } from "@/lib/utils";
 import type { NotificationAction } from "@/types/ntfy";
 
 const ICONS = { view: ExternalLink, http: Send, copy: Copy } as const;
@@ -11,11 +12,14 @@ const ICONS = { view: ExternalLink, http: Send, copy: Copy } as const;
 interface NotificationActionsProps {
 	notificationId: string;
 	actions: NotificationAction[];
+	/** Underlined text instead of bordered buttons. */
+	plain?: boolean;
 }
 
 export const NotificationActions = memo(function NotificationActions({
 	notificationId,
 	actions,
+	plain = false,
 }: NotificationActionsProps) {
 	const [running, setRunning] = useState<ReadonlySet<string>>(new Set());
 
@@ -63,21 +67,27 @@ export const NotificationActions = memo(function NotificationActions({
 	if (supported.length === 0) return null;
 
 	return (
-		<div className="flex flex-wrap gap-2 mt-4">
+		<div
+			className={cn("flex flex-wrap", plain ? "gap-4 mt-1.5" : "gap-2 mt-4")}
+		>
 			{supported.map((action) => {
 				const Icon = ICONS[(action.action ?? "view") as keyof typeof ICONS];
 				return (
 					<Button
 						key={action.id}
-						variant={action.clear ? "ghost" : "outline"}
+						variant={plain ? "link" : action.clear ? "ghost" : "outline"}
 						size="sm"
-						className="h-8 text-xs gap-1.5 transition-all duration-150 hover:bg-accent hover:shadow-sm active:scale-95"
+						className={
+							plain
+								? "relative h-7 px-0 has-[>svg]:px-0 text-foreground font-semibold underline decoration-2 decoration-border hover:decoration-current"
+								: "h-8 text-xs gap-1.5 transition-all duration-150 hover:bg-accent hover:shadow-sm active:scale-95"
+						}
 						disabled={running.has(action.id)}
 						onClick={(e) => handleClick(e, action)}
 					>
 						{running.has(action.id) ? (
 							<LoaderCircle className="h-3 w-3 animate-spin" />
-						) : (
+						) : plain ? null : (
 							<Icon className="h-3 w-3" />
 						)}
 						{action.label}

@@ -73,6 +73,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         commands::set_notification_show_actions,
         commands::set_notification_show_images,
         commands::set_notification_sound,
+        commands::set_message_layout,
         commands::set_compact_view,
         commands::set_expand_new_messages,
         commands::set_delete_local_only,

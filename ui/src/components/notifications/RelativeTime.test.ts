@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTimestamp } from "./RelativeTime";
+import { formatDay, formatTimestamp } from "./RelativeTime";
 
 const now = Date.UTC(2026, 9, 9, 12, 0, 0);
 const ago = (ms: number) => formatTimestamp(now - ms, now);
@@ -25,5 +25,21 @@ describe("formatTimestamp", () => {
 
 	it("shows the date from 7 days on", () => {
 		expect(ago(7 * DAY)).toBe(new Date(now - 7 * DAY).toLocaleDateString());
+	});
+});
+
+describe("formatDay", () => {
+	const noon = new Date(2026, 2, 1, 12).getTime();
+
+	it("goes by calendar day, not by 24 hours", () => {
+		expect(formatDay(new Date(2026, 2, 1, 0, 5).getTime(), noon)).toBe("Today");
+		expect(formatDay(new Date(2026, 1, 28, 0, 5).getTime(), noon)).toBe(
+			"Yesterday",
+		);
+	});
+
+	it("shows the date before yesterday", () => {
+		const day = new Date(2026, 1, 27, 23, 55);
+		expect(formatDay(day.getTime(), noon)).toBe(day.toLocaleDateString());
 	});
 });

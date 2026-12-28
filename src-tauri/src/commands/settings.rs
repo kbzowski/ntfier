@@ -10,7 +10,8 @@ use specta::Type;
 use tauri_specta::Event as _;
 
 use crate::models::{
-    canonical_url, AppSettings, NotificationDisplayMethod, ServerConfig, ServerStatusEntry,
+    canonical_url, AppSettings, MessageLayout, NotificationDisplayMethod, ServerConfig,
+    ServerStatusEntry,
 };
 use crate::services::{ConnectionManager, NtfyClient, SyncService};
 
@@ -212,6 +213,18 @@ pub fn set_notification_sound(
     enabled: bool,
 ) -> Result<(), AppError> {
     save_flag(&app_handle, &db, "notification_sound", enabled)
+}
+
+#[tauri::command]
+pub fn set_message_layout(
+    app_handle: AppHandle,
+    db: State<'_, Database>,
+    layout: MessageLayout,
+) -> Result<(), AppError> {
+    emit_settings_changed(
+        &app_handle,
+        db.set_setting("message_layout", layout.as_str()),
+    )
 }
 
 #[tauri::command]

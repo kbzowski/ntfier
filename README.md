@@ -20,6 +20,7 @@
 - Image previews and attachment downloads
 - Priority level indicators
 - Dark/light themes (follows system preference)
+- Six message list layouts, from cards to a one-line inbox
 - Auto-updates
 - Cross-platform via Tauri (Windows now, macOS/Linux planned)
 
