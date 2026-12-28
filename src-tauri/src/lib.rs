@@ -157,7 +157,7 @@ pub fn run() {
         .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
-            specta.mount_events(app);
+            specta.mount_events(app)?;
 
             // Initialize database
             let app_data_dir = app.path().app_data_dir()?;

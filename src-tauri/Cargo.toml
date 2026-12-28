@@ -71,9 +71,9 @@ tauri-plugin-window-state = "2"
 
 # Type-safe bindings between Rust and TypeScript.
 # These three hard-pin each other and must move as a unit.
-specta = "=2.0.0-rc.28"
-tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
-specta-typescript = "0.0.15"
+specta = "=2.0.0-rc.29"
+tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
+specta-typescript = "0.0.16"
 
 # Windows-specific enhanced notifications
 [target.'cfg(windows)'.dependencies]
