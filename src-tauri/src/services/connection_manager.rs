@@ -361,7 +361,7 @@ impl ConnectionManager {
                             reconnect_attempt = 0;
                             let (_write, mut read) = ws_stream.split();
                             // Server time of the `open` frame: older messages are catch-up
-                            let mut opened_at = chrono::Utc::now().timestamp();
+                            let mut opened_at = crate::clock::now_secs();
 
                             loop {
                                 tokio::select! {
@@ -492,7 +492,7 @@ impl ConnectionManager {
             let mut attempt: usize = 0;
             // Server time of the last frame (keepalives included); a reconnect resumes there
             // so an announcement sent while disconnected still arrives
-            let mut since = chrono::Utc::now().timestamp();
+            let mut since = crate::clock::now_secs();
             loop {
                 let is_current = connections
                     .read()
@@ -694,7 +694,7 @@ impl ConnectionManager {
         // A body the server moved into a .txt file: fetch it once (not on replays).
         // Live messages wait for it so the toast shows the text; catch-up fetches in the
         // background so a replay of many long messages doesn't stall the stream.
-        let now = chrono::Utc::now().timestamp();
+        let now = crate::clock::now_secs();
         let mut fetch_later = None;
         if let Some(url) =
             text_attachment::inline_candidate(&notification, &subscription.server_url, now)

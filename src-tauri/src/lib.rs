@@ -14,6 +14,7 @@
 //!    - Syncing subscriptions from configured servers
 //!    - Establishing WebSocket connections, which also catch up on missed messages
 
+mod clock;
 mod commands;
 mod config;
 mod db;
