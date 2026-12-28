@@ -14,7 +14,7 @@ pub mod connection {
     /// ntfy sends a keepalive every 45s by default.
     pub const READ_TIMEOUT_SECS: u64 = 120;
 
-    /// A topic we have no access to (403) is retried this rarely.
+    /// A topic that keeps answering 403 (no access) is retried this rarely.
     pub const FORBIDDEN_RETRY_SECS: u64 = 30 * 60;
 
     /// Longest wait accepted from a `Retry-After` header, so a daily limit or a bogus value

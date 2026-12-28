@@ -277,6 +277,7 @@ impl ConnectionManager {
 
         tokio::spawn(async move {
             let mut reconnect_attempt: usize = 0;
+            let mut was_forbidden = false;
             let read_timeout = Duration::from_secs(READ_TIMEOUT_SECS);
             let mut shown_error: Option<String> = None;
             let mut report = |message: Option<String>| {
@@ -376,6 +377,7 @@ impl ConnectionManager {
                             report(None);
                             // Reset backoff on successful connection
                             reconnect_attempt = 0;
+                            was_forbidden = false;
                             let (_write, mut read) = ws_stream.split();
                             // Server time of the `open` frame: older messages are catch-up
                             let mut opened_at = crate::clock::now_secs();
@@ -436,7 +438,11 @@ impl ConnectionManager {
                         Err(WsError::Http(response)) if response.status() == 403 => {
                             log::error!("No access to {ws_url}");
                             report(Some(NO_TOPIC_ACCESS.to_string()));
-                            delay_secs = Some(FORBIDDEN_RETRY_SECS);
+                            // ntfy before 2.35 can answer one 403 to a valid credential
+                            if was_forbidden {
+                                delay_secs = Some(FORBIDDEN_RETRY_SECS);
+                            }
+                            was_forbidden = true;
                         }
                         Err(WsError::Http(response)) if response.status() == 429 => {
                             log::error!("Rate limited by {server_url}");
