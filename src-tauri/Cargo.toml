@@ -42,8 +42,9 @@ libsqlite3-sys = { version = "0.40", features = ["bundled"] }
 # Async runtime
 tokio = { version = "1", features = ["full"] }
 
-# WebSocket - use rustls instead of native-tls
-tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+# WebSocket - use rustls instead of native-tls. System roots for private CAs; the built-in
+# list too, because Windows only installs some public roots on first use.
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "rustls-tls-native-roots", "rustls-tls-webpki-roots"] }
 futures-util = "0.3"
 
 # HTTP client - use rustls instead of native-tls.
