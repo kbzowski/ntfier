@@ -225,6 +225,9 @@ pub struct AppSettings {
     /// Delete notifications only locally (when disabled, also deletes from ntfy server).
     #[serde(default = "default_true")]
     pub delete_local_only: bool,
+    /// Also mark messages read on the server, so other devices clear them.
+    #[serde(default)]
+    pub sync_read: bool,
     /// Retention: remove notifications older than this many days (`None` = off).
     #[serde(default)]
     pub retention_max_age_days: Option<u32>,
@@ -263,6 +266,7 @@ impl Default for AppSettings {
             compact_view: false,
             expand_new_messages: true,
             delete_local_only: true,
+            sync_read: false,
             retention_max_age_days: None,
             retention_max_per_subscription: None,
             favorites_enabled: false,

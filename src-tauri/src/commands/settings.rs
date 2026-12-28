@@ -256,6 +256,15 @@ pub fn set_delete_local_only(
     save_flag(&app_handle, &db, "delete_local_only", enabled)
 }
 
+#[tauri::command]
+pub fn set_sync_read(
+    app_handle: AppHandle,
+    db: State<'_, Database>,
+    enabled: bool,
+) -> Result<(), AppError> {
+    save_flag(&app_handle, &db, "sync_read", enabled)
+}
+
 /// Sets the retention age limit (`None` = off) and applies retention right away.
 #[tauri::command]
 pub fn set_retention_max_age_days(

@@ -68,6 +68,8 @@ export interface SettingsContentProps {
 	onExpandNewMessagesChange: (enabled: boolean) => void;
 	deleteLocalOnly: boolean;
 	onDeleteLocalOnlyChange: (enabled: boolean) => void;
+	syncRead: boolean;
+	onSyncReadChange: (enabled: boolean) => void;
 	retentionMaxAgeDays: number | null;
 	onRetentionMaxAgeDaysChange: (days: number | null) => void;
 	retentionMaxPerSubscription: number | null;
@@ -122,6 +124,8 @@ export function SettingsContent({
 	onExpandNewMessagesChange,
 	deleteLocalOnly,
 	onDeleteLocalOnlyChange,
+	syncRead,
+	onSyncReadChange,
 	retentionMaxAgeDays,
 	onRetentionMaxAgeDaysChange,
 	retentionMaxPerSubscription,
@@ -216,6 +220,8 @@ export function SettingsContent({
 						onStartMinimizedChange={onStartMinimizedChange}
 						deleteLocalOnly={deleteLocalOnly}
 						onDeleteLocalOnlyChange={onDeleteLocalOnlyChange}
+						syncRead={syncRead}
+						onSyncReadChange={onSyncReadChange}
 						retentionMaxAgeDays={retentionMaxAgeDays}
 						onRetentionMaxAgeDaysChange={onRetentionMaxAgeDaysChange}
 						retentionMaxPerSubscription={retentionMaxPerSubscription}

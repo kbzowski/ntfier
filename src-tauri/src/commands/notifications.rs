@@ -3,7 +3,7 @@ use tauri::{AppHandle, Manager, State};
 use crate::db::Database;
 use crate::error::AppError;
 use crate::models::{Notification, ServerConfig};
-use crate::services::{NtfyClient, TrayManager};
+use crate::services::{read_sync, NtfyClient, TrayManager};
 
 /// Helper to refresh tray icon after unread count changes
 pub fn refresh_tray(app_handle: AppHandle) {
@@ -43,18 +43,26 @@ pub fn mark_as_read(
     db: State<'_, Database>,
     id: String,
 ) -> Result<(), AppError> {
-    db.mark_notification_read(&id)?;
+    if db.mark_notification_read(&id)? {
+        read_sync::message_read(&app_handle, &id);
+    }
     refresh_tray(app_handle);
     Ok(())
 }
 
+/// Marks everything in these subscriptions as read. One call for "all topics", so the sync
+/// to the server can keep to its limit.
 #[tauri::command]
 pub fn mark_all_as_read(
     app_handle: AppHandle,
     db: State<'_, Database>,
-    subscription_id: String,
+    subscription_ids: Vec<String>,
 ) -> Result<(), AppError> {
-    db.mark_all_notifications_read(&subscription_id)?;
+    let unread = read_sync::pick_unread(&db, &subscription_ids)?;
+    for id in &subscription_ids {
+        db.mark_all_notifications_read(id)?;
+    }
+    read_sync::send(&app_handle, unread);
     refresh_tray(app_handle);
     Ok(())
 }

@@ -141,8 +141,8 @@ export const notificationsApi = {
 		await call(commands.markAsRead(id));
 	},
 
-	markAllAsRead: async (subscriptionId: string) => {
-		await call(commands.markAllAsRead(subscriptionId));
+	markAllAsRead: async (subscriptionIds: string[]) => {
+		await call(commands.markAllAsRead(subscriptionIds));
 	},
 
 	delete: async (id: string) => {
@@ -250,6 +250,10 @@ export const settingsApi = {
 
 	setDeleteLocalOnly: async (enabled: boolean) => {
 		await call(commands.setDeleteLocalOnly(enabled));
+	},
+
+	setSyncRead: async (enabled: boolean) => {
+		await call(commands.setSyncRead(enabled));
 	},
 
 	setRetentionMaxAgeDays: async (days: number | null) => {

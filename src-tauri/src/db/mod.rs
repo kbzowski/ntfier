@@ -10,3 +10,5 @@ mod schema;
 mod types;
 
 pub use connection::Database;
+#[cfg(test)]
+pub use queries::{db_with_sub, notification};

@@ -323,6 +323,23 @@ impl NtfyClient {
         Ok(())
     }
 
+    /// Clears a message on the server: every subscriber marks its sequence read.
+    pub async fn clear_message(
+        &self,
+        server_url: &str,
+        topic: &str,
+        sequence_id: &str,
+        auth: Option<&str>,
+    ) -> Result<(), AppError> {
+        let url = format!("{server_url}/{topic}/{sequence_id}/clear");
+        Self::send(
+            self.request(Method::PUT, &url, auth),
+            "Failed to mark the message read",
+        )
+        .await?;
+        Ok(())
+    }
+
     /// Polls a topic for messages since `since` (ntfy seconds, inclusive), or all cached
     /// messages when `None`. Returns every event; the receive path picks the messages.
     pub async fn get_messages(
@@ -561,6 +578,30 @@ mod tests {
             .await
             .unwrap_err();
         assert!(matches!(err, AppError::Forbidden(_)), "{err:?}");
+    }
+
+    #[tokio::test]
+    async fn clear_reaches_subscribers_and_needs_write_access() {
+        let Some(url) = test_server::url() else {
+            return;
+        };
+        let topic = test_server::unique_topic("clear");
+        let published = test_server::publish(&url, &topic, "hi", &[]).await;
+        let id = published["id"].as_str().unwrap();
+        let client = NtfyClient::new(HeaderMap::new()).unwrap();
+        let auth = server(None, None, Some(test_server::TOKEN)).auth_header();
+
+        // Anonymous visitors can only read
+        let err = client.clear_message(&url, &topic, id, None).await;
+        assert!(matches!(err, Err(AppError::Forbidden(_))), "{err:?}");
+
+        client
+            .clear_message(&url, &topic, id, auth.as_deref())
+            .await
+            .unwrap();
+        let got = client.get_messages(&url, &topic, None, None).await.unwrap();
+        let clear = got.iter().find(|m| m.event == "message_clear").unwrap();
+        assert_eq!(clear.sequence_id(), id);
     }
 
     #[tokio::test]

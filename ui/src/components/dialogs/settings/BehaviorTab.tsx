@@ -1,4 +1,5 @@
 import {
+	CheckCheck,
 	CircleCheck,
 	Download,
 	LoaderCircle,
@@ -237,6 +238,8 @@ interface BehaviorTabProps {
 	onStartMinimizedChange: (enabled: boolean) => void;
 	deleteLocalOnly: boolean;
 	onDeleteLocalOnlyChange: (enabled: boolean) => void;
+	syncRead: boolean;
+	onSyncReadChange: (enabled: boolean) => void;
 	retentionMaxAgeDays: number | null;
 	onRetentionMaxAgeDaysChange: (days: number | null) => void;
 	retentionMaxPerSubscription: number | null;
@@ -254,6 +257,8 @@ export function BehaviorTab({
 	onStartMinimizedChange,
 	deleteLocalOnly,
 	onDeleteLocalOnlyChange,
+	syncRead,
+	onSyncReadChange,
 	retentionMaxAgeDays,
 	onRetentionMaxAgeDaysChange,
 	retentionMaxPerSubscription,
@@ -299,6 +304,16 @@ export function BehaviorTab({
 				label="Delete only locally"
 				icon={<Trash className="h-4 w-4 text-muted-foreground" />}
 				description="When disabled, deleting a notification also removes it from the ntfy server"
+				className="pt-2"
+			/>
+
+			<SettingCheckbox
+				id="sync-read"
+				checked={syncRead}
+				onCheckedChange={onSyncReadChange}
+				label="Sync read messages"
+				icon={<CheckCheck className="h-4 w-4 text-muted-foreground" />}
+				description="Reading a message here also marks it read for everyone subscribed to the topic. Each one counts toward the server's daily message limit, so &quot;Mark all read&quot; syncs only the 20 newest per server."
 				className="pt-2"
 			/>
 

@@ -95,6 +95,7 @@ function App() {
 		setCompactView,
 		setExpandNewMessages,
 		setDeleteLocalOnly,
+		setSyncRead,
 		setRetentionMaxAgeDays,
 		setRetentionMaxPerSubscription,
 		updateInfo,
@@ -274,6 +275,8 @@ function App() {
 						onExpandNewMessagesChange={setExpandNewMessages}
 						deleteLocalOnly={settings.deleteLocalOnly ?? true}
 						onDeleteLocalOnlyChange={setDeleteLocalOnly}
+						syncRead={settings.syncRead ?? false}
+						onSyncReadChange={setSyncRead}
 						retentionMaxAgeDays={settings.retentionMaxAgeDays ?? null}
 						onRetentionMaxAgeDaysChange={setRetentionMaxAgeDays}
 						retentionMaxPerSubscription={

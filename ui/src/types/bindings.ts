@@ -13,7 +13,11 @@ export const commands = {
 	toggleMute: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<Subscription_Serialize>("toggle_mute", { id }, options),
 	getNotifications: (subscriptionId: string, options?: InvokeOptions) => __TAURI_INVOKE<Notification_Serialize[]>("get_notifications", { subscriptionId }, options),
 	markAsRead: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("mark_as_read", { id }, options),
-	markAllAsRead: (subscriptionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("mark_all_as_read", { subscriptionId }, options),
+	/**
+	 * Marks everything in these subscriptions as read. One call for "all topics", so the sync
+	 * to the server can keep to its limit.
+	 */
+	markAllAsRead: (subscriptionIds: string[], options?: InvokeOptions) => __TAURI_INVOKE<null>("mark_all_as_read", { subscriptionIds }, options),
 	deleteNotification: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_notification", { id }, options),
 	setNotificationExpanded: (id: string, expanded: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_notification_expanded", { id, expanded }, options),
 	/** Runs an action button of a message (view, http or copy). */
@@ -54,6 +58,7 @@ export const commands = {
 	setCompactView: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_compact_view", { enabled }, options),
 	setExpandNewMessages: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_expand_new_messages", { enabled }, options),
 	setDeleteLocalOnly: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_delete_local_only", { enabled }, options),
+	setSyncRead: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_sync_read", { enabled }, options),
 	/** Sets the retention age limit (`None` = off) and applies retention right away. */
 	setRetentionMaxAgeDays: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_retention_max_age_days", { days }, options),
 	/** Sets the retention count limit per subscription (`None` = off) and applies retention right away. */
@@ -205,6 +210,8 @@ export type AppSettings_Deserialize = {
 	expandNewMessages?: boolean,
 	/**  Delete notifications only locally (when disabled, also deletes from ntfy server). */
 	deleteLocalOnly?: boolean,
+	/**  Also mark messages read on the server, so other devices clear them. */
+	syncRead?: boolean,
 	/**  Retention: remove notifications older than this many days (`None` = off). */
 	retentionMaxAgeDays?: number | null,
 	/**  Retention: keep at most this many non-favorite notifications per subscription (`None` = off). */
@@ -241,6 +248,8 @@ export type AppSettings_Serialize = {
 	expandNewMessages: boolean,
 	/**  Delete notifications only locally (when disabled, also deletes from ntfy server). */
 	deleteLocalOnly: boolean,
+	/**  Also mark messages read on the server, so other devices clear them. */
+	syncRead: boolean,
 	/**  Retention: remove notifications older than this many days (`None` = off). */
 	retentionMaxAgeDays: number | null,
 	/**  Retention: keep at most this many non-favorite notifications per subscription (`None` = off). */

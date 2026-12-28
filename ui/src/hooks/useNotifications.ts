@@ -119,7 +119,7 @@ export function useNotifications(subscriptions: Subscription[]) {
 
 		// API call in background
 		if (isTauri()) {
-			notificationsApi.markAllAsRead(subscriptionId).catch((err) => {
+			notificationsApi.markAllAsRead([subscriptionId]).catch((err) => {
 				// Rollback on error
 				setByTopic(previousState);
 				const classified = classifyError(err);
@@ -150,28 +150,18 @@ export function useNotifications(subscriptions: Subscription[]) {
 			return updated;
 		});
 
-		// API calls in background for each subscription
+		// API call in background
 		if (isTauri()) {
-			const topicIds = Array.from(byTopic.keys());
-			let hasError = false;
-
-			Promise.all(
-				topicIds.map((topicId) =>
-					notificationsApi.markAllAsRead(topicId).catch((err) => {
-						hasError = true;
-						console.error(`Failed to mark all as read for ${topicId}:`, err);
-						return err;
-					}),
-				),
-			).then(() => {
-				if (hasError) {
+			notificationsApi
+				.markAllAsRead(Array.from(byTopic.keys()))
+				.catch((err) => {
 					// Rollback on error
 					setByTopic(previousState);
 					toast.error("Failed to mark all notifications as read", {
 						description: "Please try again",
 					});
-				}
-			});
+					console.error("[Mark all as read error]", err);
+				});
 		}
 	}, [byTopic]);
 
