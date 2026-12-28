@@ -59,6 +59,7 @@ export const commands = {
 	setExpandNewMessages: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_expand_new_messages", { enabled }, options),
 	setDeleteLocalOnly: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_delete_local_only", { enabled }, options),
 	setSyncRead: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_sync_read", { enabled }, options),
+	setConnectionAlert: (enabled: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_connection_alert", { enabled }, options),
 	/** Sets the retention age limit (`None` = off) and applies retention right away. */
 	setRetentionMaxAgeDays: (days: number | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("set_retention_max_age_days", { days }, options),
 	/** Sets the retention count limit per subscription (`None` = off) and applies retention right away. */
@@ -212,6 +213,8 @@ export type AppSettings_Deserialize = {
 	deleteLocalOnly?: boolean,
 	/**  Also mark messages read on the server, so other devices clear them. */
 	syncRead?: boolean,
+	/**  Show a notification when a server has been unreachable for a while. */
+	connectionAlert?: boolean,
 	/**  Retention: remove notifications older than this many days (`None` = off). */
 	retentionMaxAgeDays?: number | null,
 	/**  Retention: keep at most this many non-favorite notifications per subscription (`None` = off). */
@@ -250,6 +253,8 @@ export type AppSettings_Serialize = {
 	deleteLocalOnly: boolean,
 	/**  Also mark messages read on the server, so other devices clear them. */
 	syncRead: boolean,
+	/**  Show a notification when a server has been unreachable for a while. */
+	connectionAlert: boolean,
 	/**  Retention: remove notifications older than this many days (`None` = off). */
 	retentionMaxAgeDays: number | null,
 	/**  Retention: keep at most this many non-favorite notifications per subscription (`None` = off). */

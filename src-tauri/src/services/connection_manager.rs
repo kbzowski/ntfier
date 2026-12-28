@@ -34,6 +34,7 @@ use crate::models::{
     is_ignored, ActionType, Notification, NotificationDisplayMethod, NotificationSettings,
     NtfyMessage, ServerConfig, ServerStatus, ServerStatusEntry, Subscription, SubscriptionError,
 };
+use crate::services::connection_alert::ServerLinks;
 use crate::services::ntfy_client::{VersionCheck, NO_TOPIC_ACCESS, RATE_LIMITED};
 use crate::services::{actions, text_attachment, url_opener, NtfyClient, SyncService, TrayManager};
 use tauri_specta::Event as _;
@@ -129,6 +130,7 @@ pub struct ConnectionManager {
     server_statuses: ServerStatuses,
     version_gate: VersionGate,
     next_connection_id: AtomicU64,
+    links: ServerLinks,
 }
 
 impl ConnectionManager {
@@ -140,7 +142,13 @@ impl ConnectionManager {
             server_statuses: Arc::new(RwLock::new(HashMap::new())),
             version_gate: VersionGate::default(),
             next_connection_id: AtomicU64::new(1),
+            links: ServerLinks::default(),
         }
+    }
+
+    /// Which servers have open topic connections, for the connection alert.
+    pub const fn links(&self) -> &ServerLinks {
+        &self.links
     }
 
     /// Generates a unique connection ID.
@@ -293,6 +301,7 @@ impl ConnectionManager {
         let connections = Arc::clone(&self.connections);
         let statuses = Arc::clone(&self.server_statuses);
         let version_gate = self.version_gate.clone();
+        let links = self.links.clone();
 
         tokio::spawn(async move {
             let mut reconnect_attempt: usize = 0;
@@ -390,6 +399,7 @@ impl ConnectionManager {
                     match connect_async(request).await {
                         Ok((ws_stream, _)) => {
                             log::info!("Connected to {ws_url}");
+                            let _open = links.open(&server_url);
                             report(None);
                             // Reset backoff on successful connection
                             reconnect_attempt = 0;

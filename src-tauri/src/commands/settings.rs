@@ -265,6 +265,15 @@ pub fn set_sync_read(
     save_flag(&app_handle, &db, "sync_read", enabled)
 }
 
+#[tauri::command]
+pub fn set_connection_alert(
+    app_handle: AppHandle,
+    db: State<'_, Database>,
+    enabled: bool,
+) -> Result<(), AppError> {
+    save_flag(&app_handle, &db, "connection_alert", enabled)
+}
+
 /// Sets the retention age limit (`None` = off) and applies retention right away.
 #[tauri::command]
 pub fn set_retention_max_age_days(

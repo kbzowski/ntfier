@@ -91,6 +91,7 @@ function App() {
 		setNotificationShowActions,
 		setNotificationShowImages,
 		setNotificationSound,
+		setConnectionAlert,
 		setMessageLayout,
 		setCompactView,
 		setExpandNewMessages,
@@ -267,6 +268,8 @@ function App() {
 						onNotificationShowImagesChange={setNotificationShowImages}
 						notificationSound={settings.notificationSound ?? true}
 						onNotificationSoundChange={setNotificationSound}
+						connectionAlert={settings.connectionAlert ?? false}
+						onConnectionAlertChange={setConnectionAlert}
 						messageLayout={settings.messageLayout}
 						onMessageLayoutChange={setMessageLayout}
 						compactView={settings.compactView ?? false}

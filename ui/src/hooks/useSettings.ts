@@ -81,6 +81,7 @@ export interface SettingsState {
 	// Deletion settings
 	setDeleteLocalOnly: (enabled: boolean) => Promise<void>;
 	setSyncRead: (enabled: boolean) => Promise<void>;
+	setConnectionAlert: (enabled: boolean) => Promise<void>;
 	setRetentionMaxAgeDays: (days: number | null) => Promise<void>;
 	setRetentionMaxPerSubscription: (max: number | null) => Promise<void>;
 
@@ -460,6 +461,12 @@ export function useSettings(callbacks: SettingsCallbacks = {}): SettingsState {
 				"syncRead",
 				settingsApi.setSyncRead,
 				"Sync read messages",
+			),
+			setConnectionAlert: makeBooleanSettingSetter(
+				setSettings,
+				"connectionAlert",
+				settingsApi.setConnectionAlert,
+				"Connection alert",
 			),
 			setFavoritesEnabled: makeBooleanSettingSetter(
 				setSettings,

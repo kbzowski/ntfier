@@ -541,6 +541,7 @@ export const mockSettings: AppSettings = {
 	expandNewMessages: true,
 	deleteLocalOnly: true,
 	syncRead: false,
+	connectionAlert: false,
 	retentionMaxAgeDays: null,
 	retentionMaxPerSubscription: null,
 	favoritesEnabled: false,

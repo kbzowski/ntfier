@@ -1,4 +1,5 @@
 pub mod actions;
+pub mod connection_alert;
 mod connection_manager;
 pub mod credential_manager;
 pub mod image_cache;

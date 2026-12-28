@@ -252,6 +252,10 @@ export const settingsApi = {
 		await call(commands.setDeleteLocalOnly(enabled));
 	},
 
+	setConnectionAlert: async (enabled: boolean) => {
+		await call(commands.setConnectionAlert(enabled));
+	},
+
 	setSyncRead: async (enabled: boolean) => {
 		await call(commands.setSyncRead(enabled));
 	},

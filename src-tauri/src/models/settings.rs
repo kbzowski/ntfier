@@ -228,6 +228,9 @@ pub struct AppSettings {
     /// Also mark messages read on the server, so other devices clear them.
     #[serde(default)]
     pub sync_read: bool,
+    /// Show a notification when a server has been unreachable for a while.
+    #[serde(default)]
+    pub connection_alert: bool,
     /// Retention: remove notifications older than this many days (`None` = off).
     #[serde(default)]
     pub retention_max_age_days: Option<u32>,
@@ -267,6 +270,7 @@ impl Default for AppSettings {
             expand_new_messages: true,
             delete_local_only: true,
             sync_read: false,
+            connection_alert: false,
             retention_max_age_days: None,
             retention_max_per_subscription: None,
             favorites_enabled: false,
