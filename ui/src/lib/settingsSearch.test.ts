@@ -20,4 +20,11 @@ describe("validateSettingsSearch", () => {
 			validateSettingsSearch({ editServer: "https://ntfy.example.com" }),
 		).toEqual({ editServer: "https://ntfy.example.com" });
 	});
+
+	it("shows the update only when the param is true", () => {
+		expect(validateSettingsSearch({ showUpdate: true })).toEqual({
+			showUpdate: true,
+		});
+		expect(validateSettingsSearch({ showUpdate: "yes" })).toEqual({});
+	});
 });

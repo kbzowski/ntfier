@@ -271,8 +271,11 @@ export const settingsApi = {
 		await call(commands.setFavoritesEnabled(enabled));
 	},
 
-	openWindow: async (editServerUrl: string | null = null) => {
-		await call(commands.openSettingsWindow(editServerUrl));
+	openWindow: async (
+		editServerUrl: string | null = null,
+		showUpdate = false,
+	) => {
+		await call(commands.openSettingsWindow(editServerUrl, showUpdate));
 	},
 };
 

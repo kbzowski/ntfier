@@ -5,13 +5,13 @@ import type { UpdateInfo } from "@/types/ntfy";
 
 interface UpdateToastProps {
 	updateInfo: UpdateInfo | null;
-	onOpenSettings: () => void;
+	onShowUpdate: () => void;
 	onDismiss: () => void;
 }
 
 export function UpdateToast({
 	updateInfo,
-	onOpenSettings,
+	onShowUpdate,
 	onDismiss,
 }: UpdateToastProps) {
 	const [visible, setVisible] = useState(false);
@@ -35,7 +35,7 @@ export function UpdateToast({
 	const handleClick = () => {
 		setVisible(false);
 		setDismissed(true);
-		onOpenSettings();
+		onShowUpdate();
 	};
 
 	if (!visible || !updateInfo) {
@@ -44,7 +44,7 @@ export function UpdateToast({
 
 	return (
 		<div className="fixed bottom-4 right-4 z-50 animate-in slide-in-from-bottom-4 fade-in duration-300">
-			<div className="flex items-center gap-3 rounded-lg border bg-background p-4 shadow-lg">
+			<div className="relative flex items-center gap-3 rounded-lg border bg-background p-4 shadow-lg">
 				<div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
 					<Download className="h-5 w-5 text-primary" />
 				</div>
@@ -55,13 +55,19 @@ export function UpdateToast({
 					</p>
 				</div>
 				<div className="flex items-center gap-2">
-					<Button size="sm" variant="default" onClick={handleClick}>
+					{/* The ::after overlay makes the whole toast clickable */}
+					<Button
+						size="sm"
+						variant="default"
+						className="after:absolute after:inset-0"
+						onClick={handleClick}
+					>
 						View
 					</Button>
 					<Button
 						size="icon"
 						variant="ghost"
-						className="h-8 w-8"
+						className="relative z-10 h-8 w-8"
 						aria-label="Dismiss"
 						onClick={handleDismiss}
 					>

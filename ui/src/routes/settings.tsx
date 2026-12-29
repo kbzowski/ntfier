@@ -19,12 +19,14 @@ export const Route = createFileRoute("/settings")({
 function SettingsWindow() {
 	const { themeId, setThemeId, isSystemMode, setSystemMode, availableThemes } =
 		useTheme();
-	const { editServer } = Route.useSearch();
+	const { editServer, showUpdate: showUpdateParam } = Route.useSearch();
 	const [edit, setEdit] = useState(editServer ? { url: editServer } : null);
 	useTauriEvent(events.settingsEditServer, (payload) => {
 		const { editServer: url } = validateSettingsSearch({ editServer: payload });
 		if (url) setEdit({ url });
 	});
+	const [showUpdate, setShowUpdate] = useState(showUpdateParam ? {} : null);
+	useTauriEvent(events.settingsShowUpdate, () => setShowUpdate({}));
 
 	// Read-only, for the subscription count in the server removal confirmation
 	const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
@@ -63,6 +65,7 @@ function SettingsWindow() {
 		<div className="flex h-screen flex-col p-4">
 			<SettingsContent
 				editServer={edit}
+				showUpdate={showUpdate}
 				themeId={themeId}
 				onThemeChange={setThemeId}
 				isSystemMode={isSystemMode}

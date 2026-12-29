@@ -29,6 +29,11 @@ pub struct ServerRemoved {
 #[tauri_specta(event_name = "settings:edit-server")]
 pub struct EditServer(pub String);
 
+/// Sent only to the settings window: scroll to the update section.
+#[derive(Clone, Serialize, Type, Event)]
+#[tauri_specta(event_name = "settings:show-update")]
+pub struct ShowUpdate;
+
 /// Emitted by the window where the theme was changed; Rust only types it.
 #[derive(Clone, Serialize, Type, Event)]
 #[serde(rename_all = "camelCase")]
@@ -77,6 +82,7 @@ pub fn all() -> tauri_specta::Events {
         IgnoreRulesChanged,
         ServerRemoved,
         EditServer,
+        ShowUpdate,
         ThemeChanged,
         NewNotification,
         RetentionApplied,

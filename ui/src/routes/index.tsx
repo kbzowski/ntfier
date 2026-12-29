@@ -30,8 +30,8 @@ import { isTauri, settingsApi } from "@/lib/tauri";
 
 const noop = () => {};
 
-function openSettingsWindow(editServerUrl?: string) {
-	settingsApi.openWindow(editServerUrl).catch((err) => {
+function openSettingsWindow(editServerUrl?: string, showUpdate?: boolean) {
+	settingsApi.openWindow(editServerUrl, showUpdate).catch((err) => {
 		toast.error(classifyError(err).userMessage, {
 			description: "Couldn't open settings",
 		});
@@ -51,6 +51,7 @@ function MainWindow() {
 function App() {
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [editServer, setEditServer] = useState<{ url: string } | null>(null);
+	const [showUpdate, setShowUpdate] = useState<object | null>(null);
 	const [addSubscriptionOpen, setAddSubscriptionOpen] = useState(false);
 	const [confirmDialog, setConfirmDialog] = useState<{
 		open: boolean;
@@ -153,7 +154,18 @@ function App() {
 	}, []);
 	const handleSettingsOpenChange = useCallback((open: boolean) => {
 		setSettingsOpen(open);
-		if (!open) setEditServer(null);
+		if (!open) {
+			setEditServer(null);
+			setShowUpdate(null);
+		}
+	}, []);
+	const handleShowUpdate = useCallback(() => {
+		if (isTauri()) {
+			openSettingsWindow(undefined, true);
+			return;
+		}
+		setShowUpdate({});
+		setSettingsOpen(true);
 	}, []);
 	const handleEditServer = useCallback((url: string) => {
 		if (isTauri()) {
@@ -245,6 +257,7 @@ function App() {
 						onAddServer={addServer}
 						onUpdateServer={updateServer}
 						editServer={editServer}
+						showUpdate={showUpdate}
 						onRemoveServer={removeServer}
 						onSyncServer={syncServer}
 						onSetDefaultServer={setDefaultServer}
@@ -321,7 +334,7 @@ function App() {
 
 			<UpdateToast
 				updateInfo={updateInfo}
-				onOpenSettings={handleOpenSettings}
+				onShowUpdate={handleShowUpdate}
 				onDismiss={noop}
 			/>
 		</>
