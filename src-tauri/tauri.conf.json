@@ -45,7 +45,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJCNDBCOTgzRkUzMEQ5RDEKUldUUjJURCtnN2xBdXdLTGR3bkF4YklTUmdLMm00UFBXY2tMQ0YvQkhkSHVCRWNjWUJrUThCS20K",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlBNjlDRDBGREQ2NjIwMUIKUldRYklHYmREODFwbWlWN1doZGc2YkRtVUFrTmpWQ1JTWDg1YWRrUFFaK2tldXlNbDVZMUlsRXQK",
       "endpoints": [
         "https://github.com/kbzowski/ntfier/releases/latest/download/update.json"
       ],
