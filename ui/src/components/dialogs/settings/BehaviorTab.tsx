@@ -23,9 +23,16 @@ type UpdateStatus =
 interface UpdateSectionProps {
 	updateInfo: UpdateInfo | null;
 	onUpdateInfoChange: (info: UpdateInfo | null) => void;
+	/** Scrolls this section into view; a new object scrolls again. */
+	updateScroll: object | null;
 }
 
-function UpdateSection({ updateInfo, onUpdateInfoChange }: UpdateSectionProps) {
+function UpdateSection({
+	updateInfo,
+	onUpdateInfoChange,
+	updateScroll,
+}: UpdateSectionProps) {
+	const sectionRef = useRef<HTMLDivElement>(null);
 	const [status, setStatus] = useState<UpdateStatus>(
 		updateInfo ? "available" : "idle",
 	);
@@ -35,6 +42,12 @@ function UpdateSection({ updateInfo, onUpdateInfoChange }: UpdateSectionProps) {
 	useEffect(() => {
 		if (updateInfo) setStatus("available");
 	}, [updateInfo]);
+
+	// `status` too: the install button appears only once the check result loads
+	// biome-ignore lint/correctness/useExhaustiveDependencies: status is a trigger
+	useEffect(() => {
+		if (updateScroll) sectionRef.current?.scrollIntoView();
+	}, [updateScroll, status]);
 
 	const handleCheck = async () => {
 		if (!isTauri()) return;
@@ -80,7 +93,7 @@ function UpdateSection({ updateInfo, onUpdateInfoChange }: UpdateSectionProps) {
 		status === "error";
 
 	return (
-		<div className="space-y-3">
+		<div ref={sectionRef} className="space-y-3">
 			<h4 className="text-sm font-medium">Updates</h4>
 
 			{(status === "available" || status === "installing") && updateInfo && (
@@ -246,6 +259,7 @@ interface BehaviorTabProps {
 	onRetentionMaxPerSubscriptionChange: (max: number | null) => void;
 	updateInfo: UpdateInfo | null;
 	onUpdateInfoChange: (info: UpdateInfo | null) => void;
+	updateScroll: object | null;
 }
 
 export function BehaviorTab({
@@ -265,6 +279,7 @@ export function BehaviorTab({
 	onRetentionMaxPerSubscriptionChange,
 	updateInfo,
 	onUpdateInfoChange,
+	updateScroll,
 }: BehaviorTabProps) {
 	return (
 		<div className="space-y-4">
@@ -338,6 +353,7 @@ export function BehaviorTab({
 			<UpdateSection
 				updateInfo={updateInfo}
 				onUpdateInfoChange={onUpdateInfoChange}
+				updateScroll={updateScroll}
 			/>
 		</div>
 	);

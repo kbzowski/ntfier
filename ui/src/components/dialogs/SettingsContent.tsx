@@ -38,6 +38,8 @@ export interface SettingsContentProps {
 	) => Promise<unknown> | undefined;
 	/** Switches to this server's login (Servers tab); a new object switches again. */
 	editServer?: { url: string } | null;
+	/** Scrolls to the update section (Behavior tab); a new object scrolls again. */
+	showUpdate?: object | null;
 	/** Called once the user confirms the removal. */
 	onRemoveServer: (url: string) => void;
 	onSyncServer: (url: string) => Promise<void>;
@@ -97,6 +99,7 @@ export function SettingsContent({
 	onAddServer,
 	onUpdateServer,
 	editServer,
+	showUpdate,
 	onRemoveServer,
 	onSyncServer,
 	onSetDefaultServer,
@@ -156,11 +159,23 @@ export function SettingsContent({
 		if (editServer) setTab("servers");
 	}, [editServer]);
 
+	const [updateScroll, setUpdateScroll] = useState<object | null>(null);
+	useEffect(() => {
+		if (!showUpdate) return;
+		setTab("behavior");
+		setUpdateScroll(showUpdate);
+	}, [showUpdate]);
+	const handleTabChange = (next: string) => {
+		setTab(next);
+		// Coming back to the Behavior tab later shouldn't scroll again
+		setUpdateScroll(null);
+	};
+
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-4">
 			<Tabs
 				value={tab}
-				onValueChange={setTab}
+				onValueChange={handleTabChange}
 				className="@container min-h-0 flex-1"
 			>
 				<TabsList
@@ -234,6 +249,7 @@ export function SettingsContent({
 						}
 						updateInfo={updateInfo}
 						onUpdateInfoChange={onUpdateInfoChange}
+						updateScroll={updateScroll}
 					/>
 				</TabsContent>
 

@@ -99,7 +99,7 @@ export const commands = {
 	 */
 	getAppVersionDisplay: (options?: InvokeOptions) => __TAURI_INVOKE<string>("get_app_version_display", undefined, options),
 	/** Opens the settings window, or raises it if it's already open. */
-	openSettingsWindow: (editServerUrl: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_settings_window", { editServerUrl }, options),
+	openSettingsWindow: (editServerUrl: string | null, showUpdate: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_settings_window", { editServerUrl, showUpdate }, options),
 };
 
 /** Events */
@@ -111,6 +111,7 @@ export const events = {
 	settingsEditServer: makeEvent<EditServer, EditServer>("settings:edit-server"),
 	settingsIgnoreRulesChanged: makeEvent<IgnoreRulesChanged, IgnoreRulesChanged>("settings:ignore-rules-changed"),
 	settingsServerRemoved: makeEvent<ServerRemoved, ServerRemoved>("settings:server-removed"),
+	settingsShowUpdate: makeEvent<ShowUpdate, ShowUpdate>("settings:show-update"),
 	settingsThemeChanged: makeEvent<ThemeChanged, ThemeChanged>("settings:theme-changed"),
 	subscriptionChanged: makeEvent<SubscriptionChanged, SubscriptionChanged>("subscription:changed"),
 	subscriptionError: makeEvent<SubscriptionErrorChanged_Serialize, SubscriptionErrorChanged_Deserialize>("subscription:error"),
@@ -582,6 +583,9 @@ export type ServerStatusEntry = {
 };
 
 export type SettingsChanged = null;
+
+/**  Sent only to the settings window: scroll to the update section. */
+export type ShowUpdate = null;
 
 /**  A subscription to a topic on an ntfy server. */
 export type Subscription = Subscription_Serialize | Subscription_Deserialize;

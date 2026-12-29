@@ -223,7 +223,7 @@ pub fn run() {
                         // Building a window inside the menu handler deadlocks on Windows
                         let app = app.clone();
                         tauri::async_runtime::spawn(async move {
-                            if let Err(e) = commands::show_settings_window(&app, None) {
+                            if let Err(e) = commands::show_settings_window(&app, None, false) {
                                 log::error!("Failed to open settings window: {e}");
                             }
                         });
